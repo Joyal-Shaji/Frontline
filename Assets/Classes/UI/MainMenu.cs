@@ -39,8 +39,6 @@ public sealed class MainMenu : MonoBehaviour
     private GUIStyle sliderThumbStyle;
     private GUIStyle toggleStyle;
 
-    public static bool GameplayIsActive { get; private set; }
-
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureMenuExists()
     {
@@ -53,7 +51,6 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Awake()
     {
-        GameplayIsActive = false;
         previousTimeScale = Time.timeScale;
         previousAudioPause = AudioListener.pause;
         Time.timeScale = 0f;
@@ -71,7 +68,6 @@ public sealed class MainMenu : MonoBehaviour
 
     private void OnDestroy()
     {
-        GameplayIsActive = false;
         if (!isPlaying)
         {
             Time.timeScale = previousTimeScale;
@@ -135,7 +131,6 @@ public sealed class MainMenu : MonoBehaviour
         Time.timeScale = 0f;
         AudioListener.pause = true;
         isPlaying = false;
-        GameplayIsActive = false;
         currentPage = MenuPage.Main;
 
         DisableGameplayInput<PlayerMovement>();
@@ -310,7 +305,6 @@ public sealed class MainMenu : MonoBehaviour
     {
         isPlaying = true;
         gameStarted = true;
-        GameplayIsActive = true;
         Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
         AudioListener.pause = previousAudioPause;
         RestoreGameplayInput();
