@@ -15,7 +15,7 @@ public class TowerPlacement : MonoBehaviour
     private TowerBehavior selectedTower;
     private bool waitForMouseRelease;
     private bool currentPlacementIsValid;
-    private static readonly Rect PriorityPanelRect = new Rect(20f, 20f, 300f, 190f);
+    private static readonly Rect PriorityPanelRect = new Rect(20f, 20f, 300f, 230f);
 
     private void Awake()
     {
@@ -56,6 +56,7 @@ public class TowerPlacement : MonoBehaviour
     {
         if (editorCamera == null || !editorCamera.enabled)
         {
+            SelectTower(null);
             return;
         }
 
@@ -119,8 +120,8 @@ public class TowerPlacement : MonoBehaviour
                 if (placedTower != null)
                 {
                     placedTower.SetPlacementPreview(false);
-                    SelectTower(placedTower);
                 }
+                SelectTower(null);
                 currentPlacingTower = null;
             }
 
@@ -209,6 +210,11 @@ public class TowerPlacement : MonoBehaviour
         DrawPriorityButton(new Rect(35f, 84f, 270f, 28f), "Closest enemy", TowerTargetPriority.ClosestEnemy);
         DrawPriorityButton(new Rect(35f, 117f, 270f, 28f), "Most current health", TowerTargetPriority.MostHealth);
         DrawPriorityButton(new Rect(35f, 150f, 270f, 28f), "Fastest enemy", TowerTargetPriority.FastestEnemy);
+
+        if (GUI.Button(new Rect(35f, 185f, 270f, 28f), "REMOVE TURRET"))
+        {
+            RemoveSelectedTower();
+        }
     }
 
     private void DrawPriorityButton(Rect rect, string label, TowerTargetPriority priority)
@@ -218,6 +224,19 @@ public class TowerPlacement : MonoBehaviour
         {
             selectedTower.SetTargetPriority(priority);
         }
+    }
+
+    private void RemoveSelectedTower()
+    {
+        if (selectedTower == null)
+        {
+            return;
+        }
+
+        TowerBehavior towerToRemove = selectedTower;
+        selectedTower = null;
+        towerToRemove.ShowRangeIndicator(false);
+        Destroy(towerToRemove.gameObject);
     }
 
     private static bool IsPointerOverPriorityPanel(Vector2 pointerPosition)

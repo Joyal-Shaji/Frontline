@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public sealed class MainMenu : MonoBehaviour
 {
@@ -15,9 +16,12 @@ public sealed class MainMenu : MonoBehaviour
 
     private MenuPage currentPage;
     private bool isPlaying;
+    private bool gameStarted;
     private float previousTimeScale = 1f;
+    private bool previousAudioPause;
     private float masterVolume = 1f;
     private bool fullscreen;
+    private Vector2 controlsScrollPosition;
     private Texture2D panelTexture;
     private Texture2D overlayTexture;
     private Texture2D buttonTexture;
@@ -31,6 +35,9 @@ public sealed class MainMenu : MonoBehaviour
     private GUIStyle headingStyle;
     private GUIStyle bodyStyle;
     private GUIStyle footerStyle;
+    private GUIStyle sliderStyle;
+    private GUIStyle sliderThumbStyle;
+    private GUIStyle toggleStyle;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureMenuExists()
@@ -45,6 +52,7 @@ public sealed class MainMenu : MonoBehaviour
     private void Awake()
     {
         previousTimeScale = Time.timeScale;
+        previousAudioPause = AudioListener.pause;
         Time.timeScale = 0f;
         masterVolume = AudioListener.volume;
         fullscreen = Screen.fullScreen;
@@ -63,6 +71,7 @@ public sealed class MainMenu : MonoBehaviour
         if (!isPlaying)
         {
             Time.timeScale = previousTimeScale;
+            AudioListener.pause = previousAudioPause;
             RestoreGameplayInput();
         }
 
@@ -89,15 +98,56 @@ public sealed class MainMenu : MonoBehaviour
                 gameplayBehaviours[i].enabled = gameplayBehaviourStates[i];
             }
         }
+
+        gameplayBehaviours.Clear();
+        gameplayBehaviourStates.Clear();
+    }
+
+    private void Update()
+    {
+        if (!gameStarted || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            return;
+        }
+
+        if (isPlaying)
+        {
+            PauseGame();
+        }
+        else if (currentPage == MenuPage.Main)
+        {
+            StartGame();
+        }
+        else
+        {
+            currentPage = MenuPage.Main;
+        }
+    }
+
+    private void PauseGame()
+    {
+        previousTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
+        previousAudioPause = AudioListener.pause;
+        Time.timeScale = 0f;
+        AudioListener.pause = true;
+        isPlaying = false;
+        currentPage = MenuPage.Main;
+
+        DisableGameplayInput<PlayerMovement>();
+        DisableGameplayInput<SwitchCameraMode>();
+        DisableGameplayInput<EditorViewModeMovement>();
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
     private void CreateTextures()
     {
-        panelTexture = MakeTexture(new Color(0.055f, 0.075f, 0.09f, 0.98f));
+        panelTexture = MakeTexture(new Color32(247, 239, 190, 255));
         overlayTexture = MakeTexture(new Color(0.015f, 0.025f, 0.03f, 0.78f));
-        buttonTexture = MakeTexture(new Color(0.12f, 0.17f, 0.19f, 1f));
-        buttonHoverTexture = MakeTexture(new Color(0.17f, 0.25f, 0.27f, 1f));
-        accentTexture = MakeTexture(new Color(0.31f, 0.91f, 0.76f, 1f));
+        buttonTexture = MakeTexture(new Color32(63, 74, 52, 255));
+        buttonHoverTexture = MakeTexture(new Color32(107, 123, 90, 255));
+        accentTexture = MakeTexture(new Color32(22, 66, 14, 255));
     }
 
     private static Texture2D MakeTexture(Color color)
@@ -144,9 +194,9 @@ public sealed class MainMenu : MonoBehaviour
 
     private void DrawPage(float panelWidth, float panelHeight)
     {
-        GUI.Label(new Rect(36f, 28f, panelWidth - 72f, 22f), "FRONTLINE  /  FIELD OPERATIONS", footerStyle);
+        //GUI.Label(new Rect(36f, 28f, panelWidth - 72f, 22f), "FRONTLINE  /  FIELD OPERATIONS", footerStyle);
         GUI.Label(new Rect(36f, 61f, panelWidth - 72f, 62f), "FRONTLINE", titleStyle);
-        GUI.Label(new Rect(36f, 120f, panelWidth - 72f, 28f), "DEFEND THE LINE. HOLD YOUR GROUND.", subtitleStyle);
+        //GUI.Label(new Rect(36f, 120f, panelWidth - 72f, 28f), "DEFEND THE LINE. HOLD YOUR GROUND.", subtitleStyle);
 
         if (currentPage == MenuPage.Main)
         {
@@ -161,7 +211,7 @@ public sealed class MainMenu : MonoBehaviour
             DrawControlsPage(panelWidth, panelHeight);
         }
 
-        GUI.Label(new Rect(36f, panelHeight - 36f, panelWidth - 72f, 18f), "EARLY ACCESS  •  PREPARE FOR DEPLOYMENT", footerStyle);
+        //GUI.Label(new Rect(36f, panelHeight - 36f, panelWidth - 72f, 18f), "EARLY ACCESS  •  PREPARE FOR DEPLOYMENT", footerStyle);
     }
 
     private void DrawMainPage(float panelWidth, float panelHeight)
@@ -172,7 +222,8 @@ public sealed class MainMenu : MonoBehaviour
         float buttonHeight = 58f;
         float spacing = 14f;
 
-        if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight), "START GAME", buttonStyle))
+        string startLabel = gameStarted ? "RESUME GAME" : "START GAME";
+        if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight), startLabel, buttonStyle))
         {
             StartGame();
         }
@@ -184,6 +235,10 @@ public sealed class MainMenu : MonoBehaviour
         {
             currentPage = MenuPage.Controls;
         }
+        if (GUI.Button(new Rect(buttonX, buttonY + (buttonHeight + spacing) * 3f, buttonWidth, 50f), "CLOSE GAME", secondaryButtonStyle))
+        {
+            CloseGame();
+        }
     }
 
     private void DrawSettingsPage(float panelWidth, float panelHeight)
@@ -192,11 +247,17 @@ public sealed class MainMenu : MonoBehaviour
         float width = panelWidth - 88f;
         GUI.Label(new Rect(left, 190f, width, 34f), "SETTINGS", headingStyle);
         GUI.Label(new Rect(left, 245f, width, 26f), "Master volume", bodyStyle);
-        masterVolume = GUI.HorizontalSlider(new Rect(left, 282f, width, 20f), masterVolume, 0f, 1f);
+        masterVolume = GUI.HorizontalSlider(
+            new Rect(left, 282f, width, 20f),
+            masterVolume,
+            0f,
+            1f,
+            sliderStyle,
+            sliderThumbStyle);
         AudioListener.volume = masterVolume;
         GUI.Label(new Rect(left, 305f, width, 24f), Mathf.RoundToInt(masterVolume * 100f) + "%", footerStyle);
 
-        bool nextFullscreen = GUI.Toggle(new Rect(left, 348f, width, 34f), fullscreen, "  Fullscreen", bodyStyle);
+        bool nextFullscreen = GUI.Toggle(new Rect(left, 348f, width, 34f), fullscreen, "  Fullscreen", toggleStyle);
         if (nextFullscreen != fullscreen)
         {
             fullscreen = nextFullscreen;
@@ -213,21 +274,20 @@ public sealed class MainMenu : MonoBehaviour
     {
         float left = 44f;
         float width = panelWidth - 88f;
-        GUI.Label(new Rect(left, 190f, width, 34f), "FIELD CONTROLS", headingStyle);
-        GUI.Label(new Rect(left, 238f, width, 30f), "W  A  S  D", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 238f, width - 170f, 30f), "Move", footerStyle);
-        GUI.Label(new Rect(left, 278f, width, 30f), "MOUSE", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 278f, width - 170f, 30f), "Look around", footerStyle);
-        GUI.Label(new Rect(left, 318f, width, 30f), "SPACE", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 318f, width - 170f, 30f), "Jump", footerStyle);
-        GUI.Label(new Rect(left, 358f, width, 30f), "LEFT SHIFT", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 358f, width - 170f, 30f), "Sprint", footerStyle);
-        GUI.Label(new Rect(left, 398f, width, 30f), "E", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 398f, width - 170f, 30f), "Switch camera mode", footerStyle);
-        GUI.Label(new Rect(left, 438f, width, 30f), "F / CLICK", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 438f, width - 170f, 30f), "Start next wave (look at the button)", footerStyle);
-        GUI.Label(new Rect(left, 478f, width, 30f), "CLICK TURRET", bodyStyle);
-        GUI.Label(new Rect(left + 170f, 478f, width - 170f, 30f), "Choose its target priority in editor view", footerStyle);
+        GUI.Label(new Rect(left, 190f, width, 34f), "CONTROLS", headingStyle);
+
+        Rect scrollViewport = new Rect(left, 232f, width, panelHeight - 350f);
+        Rect scrollContent = new Rect(0f, 0f, width - 20f, 340f);
+        controlsScrollPosition = GUI.BeginScrollView(scrollViewport, controlsScrollPosition, scrollContent);
+        DrawControlRow(0f, "W  A  S  D", "Move", width);
+        DrawControlRow(40f, "MOUSE", "Look around", width);
+        DrawControlRow(80f, "SPACE", "Jump", width);
+        DrawControlRow(120f, "LEFT SHIFT", "Sprint", width);
+        DrawControlRow(160f, "E", "Switch camera mode", width);
+        DrawControlRow(200f, "F / CLICK", "Start next wave (look at the button)", width);
+        DrawControlRow(240f, "CLICK TURRET", "Choose its target priority in editor view", width);
+        DrawControlRow(280f, "ESC", "Open menu / resume game", width);
+        GUI.EndScrollView();
 
         if (GUI.Button(new Rect(left, panelHeight - 100f, width, 48f), "BACK", secondaryButtonStyle))
         {
@@ -235,13 +295,29 @@ public sealed class MainMenu : MonoBehaviour
         }
     }
 
+    private void DrawControlRow(float y, string key, string description, float width)
+    {
+        GUI.Label(new Rect(0f, y, 150f, 30f), key, bodyStyle);
+        GUI.Label(new Rect(155f, y, width - 175f, 30f), description, footerStyle);
+    }
+
     private void StartGame()
     {
         isPlaying = true;
+        gameStarted = true;
         Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
+        AudioListener.pause = previousAudioPause;
         RestoreGameplayInput();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    private static void CloseGame()
+    {
+        Application.Quit();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
     }
 
     private void EnsureStyles()
@@ -261,7 +337,10 @@ public sealed class MainMenu : MonoBehaviour
             alignment = TextAnchor.MiddleCenter,
             fontSize = 46,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
+            normal = { textColor = Color.black },
+            hover = { textColor = Color.black },
+            active = { textColor = Color.black },
+            focused = { textColor = Color.black }
         };
         subtitleStyle = new GUIStyle(GUI.skin.label)
         {
@@ -274,22 +353,39 @@ public sealed class MainMenu : MonoBehaviour
         {
             fontSize = 21,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = new Color(0.31f, 0.91f, 0.76f) }
+            normal = { textColor = new Color32(22, 66, 14, 255) }
         };
         bodyStyle = new GUIStyle(GUI.skin.label)
         {
             fontSize = 16,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = Color.white }
+            normal = { textColor = new Color32(35, 44, 30, 255) }
         };
         footerStyle = new GUIStyle(GUI.skin.label)
         {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = 10,
-            normal = { textColor = new Color(0.55f, 0.66f, 0.68f) }
+            alignment = TextAnchor.MiddleLeft,
+            fontSize = 13,
+            normal = { textColor = new Color32(77, 83, 62, 255) }
         };
-        buttonStyle = MakeButtonStyle(16, accentTexture, Color.black);
-        secondaryButtonStyle = MakeButtonStyle(14, buttonTexture, Color.white);
+        sliderStyle = new GUIStyle(GUI.skin.horizontalSlider)
+        {
+            normal = { background = buttonTexture }
+        };
+        sliderThumbStyle = new GUIStyle(GUI.skin.horizontalSliderThumb)
+        {
+            normal = { background = accentTexture }
+        };
+        toggleStyle = new GUIStyle(GUI.skin.toggle)
+        {
+            fontSize = bodyStyle.fontSize,
+            fontStyle = FontStyle.Bold,
+            normal = { textColor = bodyStyle.normal.textColor },
+            onNormal = { textColor = bodyStyle.normal.textColor },
+            hover = { textColor = bodyStyle.normal.textColor },
+            onHover = { textColor = bodyStyle.normal.textColor }
+        };
+        buttonStyle = MakeButtonStyle(16, accentTexture, new Color32(239, 232, 220, 255));
+        secondaryButtonStyle = MakeButtonStyle(14, buttonTexture, new Color32(239, 232, 220, 255));
     }
 
     private GUIStyle MakeButtonStyle(int fontSize, Texture2D normalTexture, Color textColor)
@@ -300,8 +396,9 @@ public sealed class MainMenu : MonoBehaviour
             fontSize = fontSize,
             fontStyle = FontStyle.Bold,
             normal = { background = normalTexture, textColor = textColor },
-            hover = { background = buttonHoverTexture, textColor = Color.white },
-            active = { background = accentTexture, textColor = Color.black },
+            hover = { background = buttonHoverTexture, textColor = new Color32(239, 232, 220, 255) },
+            active = { background = buttonHoverTexture, textColor = new Color32(239, 232, 220, 255) },
+            focused = { background = buttonHoverTexture, textColor = new Color32(239, 232, 220, 255) },
             border = new RectOffset(8, 8, 8, 8)
         };
         return style;
