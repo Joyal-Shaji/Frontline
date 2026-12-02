@@ -205,11 +205,22 @@ public class TowerPlacement : MonoBehaviour
             return;
         }
 
-        GUI.Box(PriorityPanelRect, "TURRET TARGET PRIORITY");
+        GUI.Box(PriorityPanelRect, "TURRET SETTINGS");
         GUI.Label(new Rect(35f, 55f, 270f, 24f), $"Range: {selectedTower.Range:0.0} m");
-        DrawPriorityButton(new Rect(35f, 84f, 270f, 28f), "Closest enemy", TowerTargetPriority.ClosestEnemy);
-        DrawPriorityButton(new Rect(35f, 117f, 270f, 28f), "Most current health", TowerTargetPriority.MostHealth);
-        DrawPriorityButton(new Rect(35f, 150f, 270f, 28f), "Fastest enemy", TowerTargetPriority.FastestEnemy);
+        if (selectedTower.Type == TowerType.MultiTarget)
+        {
+            GUI.Label(new Rect(35f, 98f, 270f, 30f), "Targets closest enemy and nearby group");
+        }
+        else if (selectedTower.Type == TowerType.AreaOfEffect)
+        {
+            GUI.Label(new Rect(35f, 98f, 270f, 30f), "Damages all enemies in range");
+        }
+        else
+        {
+            DrawPriorityButton(new Rect(35f, 84f, 270f, 28f), "Closest enemy", TowerTargetPriority.ClosestEnemy);
+            DrawPriorityButton(new Rect(35f, 117f, 270f, 28f), "Most current health", TowerTargetPriority.MostHealth);
+            DrawPriorityButton(new Rect(35f, 150f, 270f, 28f), "Fastest enemy", TowerTargetPriority.FastestEnemy);
+        }
 
         if (GUI.Button(new Rect(35f, 185f, 270f, 28f), "REMOVE TURRET"))
         {

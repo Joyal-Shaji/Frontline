@@ -47,12 +47,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dec874a95d2ab4d4a874fccf8ccc4650, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerBehavior
-  range: 8
-  damage: 20
-  attacksPerSecond: 1
+  towerType: 1
+  range: 9.5
+  damage: 36
+  attacksPerSecond: 0.4
   turnSpeed: 360
   turretHead: {fileID: 0}
   targetPriority: 0
+  multiTargetCount: 3
+  multiTargetClusterRadius: 3.5
+  frostSlowPerHit: 1
+  frostMinimumSpeed: 2
   rangeCircleSegments: 64
   rangeCircleOpacity: 0.1
 --- !u!65 &633166375631672349
@@ -103,13 +108,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6186691640904523268}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0.70710677, w: 0.7071068}
-  m_LocalPosition: {x: 1, y: 0.00000011920929, z: 0}
+  m_LocalRotation: {x: 0.50000006, y: -0.5, z: -0.49999994, w: 0.5}
+  m_LocalPosition: {x: 0.000020861626, y: 0, z: 1.0000253}
   m_LocalScale: {x: 0.14285, y: 0.75, z: 0.25}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4736165747680908374}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
 --- !u!33 &2237451677527782825
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -332,14 +337,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7166489406082523477}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 4.408, z: 0}
+  m_LocalRotation: {x: -0, y: -0.70710677, z: -0, w: 0.7071069}
+  m_LocalPosition: {x: 0.02, y: 4.408, z: -0.01}
   m_LocalScale: {x: 4, y: 7, z: 4}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1450104736169930317}
   m_Father: {fileID: 3858788570733539094}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!33 &4265289669555845345
 MeshFilter:
   m_ObjectHideFlags: 0

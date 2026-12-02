@@ -47,12 +47,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dec874a95d2ab4d4a874fccf8ccc4650, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerBehavior
-  range: 8
-  damage: 20
-  attacksPerSecond: 1
-  turnSpeed: 360
+  towerType: 4
+  range: 6
+  damage: 4
+  attacksPerSecond: 0.6
+  turnSpeed: 0
   turretHead: {fileID: 0}
   targetPriority: 0
+  multiTargetCount: 3
+  multiTargetClusterRadius: 3.5
+  frostSlowPerHit: 1
+  frostMinimumSpeed: 2
   rangeCircleSegments: 64
   rangeCircleOpacity: 0.1
 --- !u!65 &633166375631672349

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,15 +9,29 @@ public enum TowerTargetPriority
     FastestEnemy
 }
 
+public enum TowerType
+{
+    Basic,
+    Sniper,
+    MultiTarget,
+    Frost,
+    AreaOfEffect
+}
+
 public class TowerBehavior : MonoBehaviour
 {
     [Header("Combat")]
-    [SerializeField, Min(0.1f)] private float range = 8f;
+    [SerializeField] private TowerType towerType = TowerType.Basic;
+    [SerializeField, Min(0.1f)] private float range = 6.5f;
     [SerializeField, Min(0f)] private float damage = 20f;
     [SerializeField, Min(0.05f)] private float attacksPerSecond = 1f;
     [SerializeField, Min(0f)] private float turnSpeed = 360f;
     [SerializeField] private Transform turretHead;
     [SerializeField] private TowerTargetPriority targetPriority = TowerTargetPriority.ClosestEnemy;
+    [SerializeField, Min(1)] private int multiTargetCount = 3;
+    [SerializeField, Min(0f)] private float multiTargetClusterRadius = 3.5f;
+    [SerializeField, Min(0f)] private float frostSlowPerHit = 1f;
+    [SerializeField, Min(0f)] private float frostMinimumSpeed = 2f;
 
     [Header("Range Indicator")]
     [SerializeField, Range(16, 128)] private int rangeCircleSegments = 64;
@@ -32,6 +47,9 @@ public class TowerBehavior : MonoBehaviour
 
     public float Range => range;
     public TowerTargetPriority TargetPriority => targetPriority;
+    public float Damage => damage;
+    public float AttacksPerSecond => attacksPerSecond;
+    public TowerType Type => towerType;
 
     private void Awake()
     {
@@ -46,20 +64,37 @@ public class TowerBehavior : MonoBehaviour
             return;
         }
 
-        Enemy target = FindTarget();
+        if (towerType == TowerType.AreaOfEffect)
+        {
+            AttackAreaOfEffect();
+            return;
+        }
+
+        Enemy target = towerType == TowerType.MultiTarget ? FindClosestEnemy() : FindTarget();
         if (target == null)
         {
             attackTimer = 0f;
             return;
         }
 
-        AimAt(target);
+        if (towerType != TowerType.AreaOfEffect)
+        {
+            AimAt(target);
+        }
+
         attackTimer += Time.deltaTime;
         float attackInterval = 1f / Mathf.Max(0.05f, attacksPerSecond);
         if (attackTimer >= attackInterval)
         {
             attackTimer -= attackInterval;
-            target.Health -= damage;
+            if (towerType == TowerType.MultiTarget)
+            {
+                AttackCluster(target);
+            }
+            else
+            {
+                ApplyHit(target, damage);
+            }
         }
     }
 
@@ -139,6 +174,130 @@ public class TowerBehavior : MonoBehaviour
         }
 
         return bestTarget;
+    }
+
+    private Enemy FindClosestEnemy()
+    {
+        Enemy closest = null;
+        float closestDistanceSquared = range * range;
+        if (EntitySummoner.EnemiesInGame == null)
+        {
+            return null;
+        }
+
+        foreach (Enemy enemy in EntitySummoner.EnemiesInGame)
+        {
+            if (!IsValidEnemy(enemy))
+            {
+                continue;
+            }
+
+            float distanceSquared = (enemy.transform.position - transform.position).sqrMagnitude;
+            if (distanceSquared <= closestDistanceSquared)
+            {
+                closestDistanceSquared = distanceSquared;
+                closest = enemy;
+            }
+        }
+
+        return closest;
+    }
+
+    private void AttackCluster(Enemy primaryTarget)
+    {
+        if (!IsValidEnemy(primaryTarget) || EntitySummoner.EnemiesInGame == null)
+        {
+            return;
+        }
+
+        float rangeSquared = range * range;
+        float clusterRadiusSquared = multiTargetClusterRadius * multiTargetClusterRadius;
+        Vector3 primaryDirection = primaryTarget.transform.position - transform.position;
+        List<Enemy> cluster = new List<Enemy>(multiTargetCount) { primaryTarget };
+        List<Enemy> nearbyEnemies = new List<Enemy>();
+
+        foreach (Enemy enemy in EntitySummoner.EnemiesInGame)
+        {
+            if (enemy == primaryTarget || !IsValidEnemy(enemy))
+            {
+                continue;
+            }
+
+            Vector3 fromTower = enemy.transform.position - transform.position;
+            Vector3 fromPrimary = enemy.transform.position - primaryTarget.transform.position;
+            bool isSameSideOfTower = Vector3.Dot(fromTower, primaryDirection) >= 0f;
+            if (isSameSideOfTower && fromTower.sqrMagnitude <= rangeSquared &&
+                fromPrimary.sqrMagnitude <= clusterRadiusSquared)
+            {
+                nearbyEnemies.Add(enemy);
+            }
+        }
+
+        nearbyEnemies.Sort((first, second) =>
+            (first.transform.position - primaryTarget.transform.position).sqrMagnitude.CompareTo(
+                (second.transform.position - primaryTarget.transform.position).sqrMagnitude));
+
+        int additionalTargets = Mathf.Min(Mathf.Max(0, multiTargetCount - 1), nearbyEnemies.Count);
+        for (int i = 0; i < additionalTargets; i++)
+        {
+            cluster.Add(nearbyEnemies[i]);
+        }
+
+        float damagePerEnemy = damage / cluster.Count;
+        foreach (Enemy enemy in cluster)
+        {
+            ApplyHit(enemy, damagePerEnemy);
+        }
+    }
+
+    private void AttackAreaOfEffect()
+    {
+        if (EntitySummoner.EnemiesInGame == null)
+        {
+            return;
+        }
+
+        attackTimer += Time.deltaTime;
+        float attackInterval = 1f / Mathf.Max(0.05f, attacksPerSecond);
+        if (attackTimer < attackInterval)
+        {
+            return;
+        }
+
+        attackTimer -= attackInterval;
+        float rangeSquared = range * range;
+        List<Enemy> targets = new List<Enemy>();
+        foreach (Enemy enemy in EntitySummoner.EnemiesInGame)
+        {
+            if (IsValidEnemy(enemy) && (enemy.transform.position - transform.position).sqrMagnitude <= rangeSquared)
+            {
+                targets.Add(enemy);
+            }
+        }
+
+        foreach (Enemy enemy in targets)
+        {
+            ApplyHit(enemy, damage);
+        }
+    }
+
+    private void ApplyHit(Enemy enemy, float hitDamage)
+    {
+        if (!IsValidEnemy(enemy))
+        {
+            return;
+        }
+
+        enemy.Health -= hitDamage;
+        if (towerType == TowerType.Frost && enemy.Health > 0f && enemy.speed > frostMinimumSpeed)
+        {
+            enemy.speed = Mathf.Max(frostMinimumSpeed, enemy.speed - frostSlowPerHit);
+        }
+    }
+
+    private static bool IsValidEnemy(Enemy enemy)
+    {
+        return enemy != null && enemy.gameObject.activeInHierarchy && enemy.Health > 0f;
     }
 
     private void AimAt(Enemy target)
