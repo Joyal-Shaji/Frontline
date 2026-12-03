@@ -27,6 +27,9 @@ public class TowerBehavior : MonoBehaviour
     [SerializeField, Min(0.05f)] private float attacksPerSecond = 1f;
     [SerializeField, Min(0f)] private float turnSpeed = 360f;
     [SerializeField] private Transform turretHead;
+    [SerializeField] private Transform turretMuzzle;
+    [SerializeField, Min(0.01f)] private float turretTracerDuration = 0.06f;
+    [SerializeField, Min(0.001f)] private float turretTracerWidth = 0.015f;
     [SerializeField] private TowerTargetPriority targetPriority = TowerTargetPriority.ClosestEnemy;
     [SerializeField, Min(1)] private int multiTargetCount = 3;
     [SerializeField, Min(0f)] private float multiTargetClusterRadius = 3.5f;
@@ -93,6 +96,8 @@ public class TowerBehavior : MonoBehaviour
             }
             else
             {
+                Transform muzzle = turretMuzzle != null ? turretMuzzle : turretHead;
+                ShowTracer(muzzle, target.transform.position);
                 ApplyHit(target, damage);
             }
         }
@@ -116,8 +121,40 @@ public class TowerBehavior : MonoBehaviour
         rangeIndicator.SetActive(visible);
     }
 
+    public void ShowTracer(Transform muzzle, Vector3 endPosition)
+    {
+        if (muzzle == null)
+        {
+            return;
+        }
+
+        GameObject tracerObject = new GameObject("Tower Tracer");
+        tracerObject.transform.position = muzzle.position;
+
+        LineRenderer tracer = tracerObject.AddComponent<LineRenderer>();
+        tracer.positionCount = 2;
+        tracer.SetPosition(0, muzzle.position);
+        tracer.SetPosition(1, endPosition);
+        tracer.startWidth = turretTracerWidth;
+        tracer.endWidth = turretTracerWidth;
+        tracer.material = new Material(Shader.Find("Sprites/Default"));
+        tracer.startColor = Color.yellow;
+        tracer.endColor = Color.yellow;
+
+        Destroy(tracerObject, turretTracerDuration);
+    }
+
     private void FindTurretHead()
     {
+        if (turretMuzzle == null)
+        {
+            turretMuzzle = FindChildByName("Muzzle");
+            if (turretMuzzle == null)
+            {
+                turretMuzzle = FindChildByName("Barrel");
+            }
+        }
+
         if (turretHead != null)
         {
             return;
@@ -246,6 +283,8 @@ public class TowerBehavior : MonoBehaviour
         float damagePerEnemy = damage / cluster.Count;
         foreach (Enemy enemy in cluster)
         {
+            Transform muzzle = turretMuzzle != null ? turretMuzzle : turretHead;
+            ShowTracer(muzzle, enemy.transform.position);
             ApplyHit(enemy, damagePerEnemy);
         }
     }
@@ -411,5 +450,18 @@ public class TowerBehavior : MonoBehaviour
             Destroy(rangeIndicatorMesh);
         if (rangeIndicatorMaterial != null)
             Destroy(rangeIndicatorMaterial);
+    }
+
+    private Transform FindChildByName(string childName)
+    {
+        foreach (Transform child in GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name.Contains(childName))
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 }

@@ -53,13 +53,16 @@ MonoBehaviour:
   attacksPerSecond: 0.6
   turnSpeed: 0
   turretHead: {fileID: 0}
+  turretMuzzle: {fileID: 0}
+  turretTracerDuration: 0.06
+  turretTracerWidth: 0.1
   targetPriority: 0
   multiTargetCount: 3
   multiTargetClusterRadius: 3.5
   frostSlowPerHit: 1
   frostMinimumSpeed: 2
   rangeCircleSegments: 64
-  rangeCircleOpacity: 0.1
+  rangeCircleOpacity: 0.5
 --- !u!65 &633166375631672349
 BoxCollider:
   m_ObjectHideFlags: 0

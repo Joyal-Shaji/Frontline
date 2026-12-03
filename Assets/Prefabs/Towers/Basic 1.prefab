@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2160567887670033760
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7027209318737814825}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7027209318737814825
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2160567887670033760}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.485}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6071769484982292375}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2875596639375578564
 GameObject:
   m_ObjectHideFlags: 0
@@ -53,13 +84,16 @@ MonoBehaviour:
   attacksPerSecond: 1
   turnSpeed: 360
   turretHead: {fileID: 0}
+  turretMuzzle: {fileID: 7027209318737814825}
+  turretTracerDuration: 0.06
+  turretTracerWidth: 0.1
   targetPriority: 0
   multiTargetCount: 3
   multiTargetClusterRadius: 3.5
   frostSlowPerHit: 1
   frostMinimumSpeed: 2
   rangeCircleSegments: 64
-  rangeCircleOpacity: 0.1
+  rangeCircleOpacity: 0.5
 --- !u!65 &633166375631672349
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -419,7 +453,8 @@ Transform:
   m_LocalPosition: {x: -0.000000059605, y: 0, z: 0.75}
   m_LocalScale: {x: 0.13113818, y: 0.1343002, z: 0.84531}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7027209318737814825}
   m_Father: {fileID: 4736165747680908374}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8320420425532457379
