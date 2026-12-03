@@ -19,6 +19,7 @@ public sealed class MainMenu : MonoBehaviour
     private bool gameStarted;
     private float previousTimeScale = 1f;
     private bool previousAudioPause;
+    public bool IsGameplayActive => isPlaying;
     private float masterVolume = 1f;
     private bool fullscreen;
     private Vector2 controlsScrollPosition;
@@ -194,9 +195,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void DrawPage(float panelWidth, float panelHeight)
     {
-        //GUI.Label(new Rect(36f, 28f, panelWidth - 72f, 22f), "FRONTLINE  /  FIELD OPERATIONS", footerStyle);
         GUI.Label(new Rect(36f, 61f, panelWidth - 72f, 62f), "FRONTLINE", titleStyle);
-        //GUI.Label(new Rect(36f, 120f, panelWidth - 72f, 28f), "DEFEND THE LINE. HOLD YOUR GROUND.", subtitleStyle);
 
         if (currentPage == MenuPage.Main)
         {
@@ -211,7 +210,6 @@ public sealed class MainMenu : MonoBehaviour
             DrawControlsPage(panelWidth, panelHeight);
         }
 
-        //GUI.Label(new Rect(36f, panelHeight - 36f, panelWidth - 72f, 18f), "EARLY ACCESS  •  PREPARE FOR DEPLOYMENT", footerStyle);
     }
 
     private void DrawMainPage(float panelWidth, float panelHeight)
