@@ -29,8 +29,14 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float gravity = -20f;
     [SerializeField] private float groundedGravity = -2f;
 
+    [Header("Fall Recovery")]
+    [SerializeField] private Transform spawnPoint;
+    [SerializeField] private float fallThreshold = -200f;
+
     private CharacterController characterController;
     private Vector3 horizontalVelocity;
+    private Vector3 startingPosition;
+    private Quaternion startingRotation;
     private float verticalVelocity;
     private float yaw;
     private float pitch;
@@ -38,6 +44,8 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        startingPosition = transform.position;
+        startingRotation = transform.rotation;
         yaw = transform.eulerAngles.y;
 
         Transform pitchTarget = GetPitchTarget();
@@ -77,6 +85,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (transform.position.y < fallThreshold)
+        {
+            Respawn();
+        }
+
         ApplyMouseLook();
 
         Vector2 input = moveAction != null
@@ -118,6 +131,19 @@ public class PlayerMovement : MonoBehaviour
 
         verticalVelocity += gravity * Time.deltaTime;
         characterController.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+    }
+
+    private void Respawn()
+    {
+        Vector3 position = spawnPoint != null ? spawnPoint.position : startingPosition;
+        Quaternion rotation = spawnPoint != null ? spawnPoint.rotation : startingRotation;
+
+        characterController.enabled = false;
+        transform.SetPositionAndRotation(position, rotation);
+        characterController.enabled = true;
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
+        yaw = transform.eulerAngles.y;
     }
 
     private static void EnableAction(InputActionReference actionReference)
