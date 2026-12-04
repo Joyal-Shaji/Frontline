@@ -28,6 +28,7 @@ public class TowerBehavior : MonoBehaviour
     [SerializeField, Min(0f)] private float turnSpeed = 360f;
     [SerializeField] private Transform turretHead;
     [SerializeField] private Transform turretMuzzle;
+    [SerializeField] private AudioSource attackAudio;
     [SerializeField, Min(0.01f)] private float turretTracerDuration = 0.06f;
     [SerializeField, Min(0.001f)] private float turretTracerWidth = 0.015f;
     [SerializeField] private TowerTargetPriority targetPriority = TowerTargetPriority.ClosestEnemy;
@@ -90,6 +91,7 @@ public class TowerBehavior : MonoBehaviour
         if (attackTimer >= attackInterval)
         {
             attackTimer -= attackInterval;
+            PlayAttackAudio();
             if (towerType == TowerType.MultiTarget)
             {
                 AttackCluster(target);
@@ -293,6 +295,23 @@ public class TowerBehavior : MonoBehaviour
     {
         if (EntitySummoner.EnemiesInGame == null)
         {
+            attackTimer = 0f;
+            return;
+        }
+
+        float rangeSquared = range * range;
+        List<Enemy> targets = new List<Enemy>();
+        foreach (Enemy enemy in EntitySummoner.EnemiesInGame)
+        {
+            if (IsValidEnemy(enemy) && (enemy.transform.position - transform.position).sqrMagnitude <= rangeSquared)
+            {
+                targets.Add(enemy);
+            }
+        }
+
+        if (targets.Count == 0)
+        {
+            attackTimer = 0f;
             return;
         }
 
@@ -304,16 +323,7 @@ public class TowerBehavior : MonoBehaviour
         }
 
         attackTimer -= attackInterval;
-        float rangeSquared = range * range;
-        List<Enemy> targets = new List<Enemy>();
-        foreach (Enemy enemy in EntitySummoner.EnemiesInGame)
-        {
-            if (IsValidEnemy(enemy) && (enemy.transform.position - transform.position).sqrMagnitude <= rangeSquared)
-            {
-                targets.Add(enemy);
-            }
-        }
-
+        PlayAttackAudio();
         foreach (Enemy enemy in targets)
         {
             ApplyHit(enemy, damage);
@@ -463,5 +473,13 @@ public class TowerBehavior : MonoBehaviour
         }
 
         return null;
+    }
+
+    private void PlayAttackAudio()
+    {
+        if (attackAudio != null)
+        {
+            attackAudio.Play();
+        }
     }
 }

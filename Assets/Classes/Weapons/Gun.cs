@@ -9,6 +9,7 @@ public class Gun : MonoBehaviour
     public bool isAutomatic;
     private float CurrentCooldown;  // Current cooldown timer
     public ParticleSystem MuzzleFlash;  // Particle system for muzzle flash effect
+    [SerializeField] private AudioSource gunshotAudio;
 
     // Update is called once per frame
     void Update()
@@ -23,6 +24,7 @@ public class Gun : MonoBehaviour
             if (fireInput && CurrentCooldown <= 0f)
             {
                 OnGunShoot?.Invoke();
+                gunshotAudio?.Play();
                 CurrentCooldown = Mathf.Max(0f, FireCooldown);
                 MuzzleFlash?.Play();
             }
