@@ -87,6 +87,7 @@ MonoBehaviour:
   turretHead: {fileID: 0}
   turretMuzzle: {fileID: 7027209318737814825}
   attackAudio: {fileID: 2031163216812181714}
+  attackParticles: {fileID: 0}
   turretTracerDuration: 0.06
   turretTracerWidth: 0.1
   targetPriority: 0

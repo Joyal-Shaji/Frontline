@@ -10,10 +10,22 @@ public class Gun : MonoBehaviour
     private float CurrentCooldown;  // Current cooldown timer
     public ParticleSystem MuzzleFlash;  // Particle system for muzzle flash effect
     [SerializeField] private AudioSource gunshotAudio;
+    private SwitchCameraMode cameraMode;
+
+    private void Awake()
+    {
+        cameraMode = FindFirstObjectByType<SwitchCameraMode>();
+    }
 
     // Update is called once per frame
     void Update()
     {
+        if (Time.timeScale <= 0f ||
+            (cameraMode != null && cameraMode.topDownCamera != null && cameraMode.topDownCamera.enabled))
+        {
+            return;
+        }
+
         Mouse mouse = Mouse.current;
         if (mouse != null)
         {

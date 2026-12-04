@@ -12,10 +12,11 @@ public class TowerPlacement : MonoBehaviour
     [SerializeField, Min(0f)] private float raycastDistance = 500f;
 
     private GameObject currentPlacingTower;
+    private GameObject currentPlacingTowerPrefab;
     private TowerBehavior selectedTower;
     private bool waitForMouseRelease;
     private bool currentPlacementIsValid;
-    private static readonly Rect PriorityPanelRect = new Rect(20f, 20f, 300f, 230f);
+    private static readonly Rect PriorityPanelRect = new Rect(20f, 20f, 300f, 330f);
 
     private void Awake()
     {
@@ -56,6 +57,7 @@ public class TowerPlacement : MonoBehaviour
     {
         if (editorCamera == null || !editorCamera.enabled)
         {
+            CancelTowerPlacement();
             SelectTower(null);
             return;
         }
@@ -114,7 +116,8 @@ public class TowerPlacement : MonoBehaviour
                 hit.collider.GetComponentInParent<TowerBehavior>() == null;
 
             // Ignore clicks over UI; the UI click that selected the tower must not place it.
-            if (currentPlacementIsValid && mouse.leftButton.wasPressedThisFrame && !IsPointerOverUI())
+            if (currentPlacementIsValid && mouse.leftButton.wasPressedThisFrame &&
+                !IsPointerOverUI() && !IsPointerOverPriorityPanel(mouse.position.ReadValue()))
             {
                 TowerBehavior placedTower = currentPlacingTower.GetComponent<TowerBehavior>();
                 if (placedTower != null)
@@ -123,6 +126,7 @@ public class TowerPlacement : MonoBehaviour
                 }
                 SelectTower(null);
                 currentPlacingTower = null;
+                currentPlacingTowerPrefab = null;
             }
 
             return;
@@ -137,6 +141,12 @@ public class TowerPlacement : MonoBehaviour
             return;
         }
 
+        if (currentPlacingTower != null && currentPlacingTowerPrefab == tower)
+        {
+            CancelTowerPlacement();
+            return;
+        }
+
         if (currentPlacingTower != null)
         {
             Destroy(currentPlacingTower);
@@ -144,6 +154,7 @@ public class TowerPlacement : MonoBehaviour
 
         SelectTower(null);
 
+        currentPlacingTowerPrefab = tower;
         currentPlacingTower = Instantiate(tower, Vector3.zero, Quaternion.identity);
         TowerBehavior towerBehavior = currentPlacingTower.GetComponent<TowerBehavior>();
         if (towerBehavior != null)
@@ -153,6 +164,19 @@ public class TowerPlacement : MonoBehaviour
         currentPlacementIsValid = false;
         // Wait for the UI button click to finish before accepting a placement click.
         waitForMouseRelease = Mouse.current != null && Mouse.current.leftButton.isPressed;
+    }
+
+    private void CancelTowerPlacement()
+    {
+        if (currentPlacingTower != null)
+        {
+            Destroy(currentPlacingTower);
+            currentPlacingTower = null;
+        }
+
+        currentPlacingTowerPrefab = null;
+        currentPlacementIsValid = false;
+        waitForMouseRelease = false;
     }
 
     private static bool IsPointerOverUI()
@@ -200,32 +224,50 @@ public class TowerPlacement : MonoBehaviour
 
     private void OnGUI()
     {
-        if (selectedTower == null || editorCamera == null || !editorCamera.enabled)
+        if (editorCamera == null || !editorCamera.enabled)
         {
             return;
         }
 
-        GUI.Box(PriorityPanelRect, "TURRET SETTINGS");
-        GUI.Label(new Rect(35f, 55f, 270f, 24f), $"Range: {selectedTower.Range:0.0} m");
-        if (selectedTower.Type == TowerType.MultiTarget)
+        bool isPlacingTower = currentPlacingTower != null;
+        TowerBehavior towerInfo = isPlacingTower
+            ? currentPlacingTower.GetComponent<TowerBehavior>()
+            : selectedTower;
+        if (towerInfo == null)
         {
-            GUI.Label(new Rect(35f, 98f, 270f, 30f), "Targets closest enemy and nearby group");
-        }
-        else if (selectedTower.Type == TowerType.AreaOfEffect)
-        {
-            GUI.Label(new Rect(35f, 98f, 270f, 30f), "Damages all enemies in range");
-        }
-        else
-        {
-            DrawPriorityButton(new Rect(35f, 84f, 270f, 28f), "Closest enemy", TowerTargetPriority.ClosestEnemy);
-            DrawPriorityButton(new Rect(35f, 117f, 270f, 28f), "Most current health", TowerTargetPriority.MostHealth);
-            DrawPriorityButton(new Rect(35f, 150f, 270f, 28f), "Fastest enemy", TowerTargetPriority.FastestEnemy);
+            return;
         }
 
-        if (GUI.Button(new Rect(35f, 185f, 270f, 28f), "REMOVE TURRET"))
+        GUI.Box(PriorityPanelRect, isPlacingTower ? "TOWER SELECTED" : "TURRET SETTINGS");
+        GUI.Label(new Rect(35f, 52f, 270f, 24f), $"Type: {towerInfo.Type}");
+        GUI.Label(new Rect(35f, 76f, 270f, 24f), $"Range: {towerInfo.Range:0.0} m");
+        GUI.Label(new Rect(35f, 100f, 270f, 24f), $"Damage: {towerInfo.Damage:0.#}");
+        GUI.Label(new Rect(35f, 124f, 270f, 24f), $"Attacks per second: {towerInfo.AttacksPerSecond:0.##}");
+        GUI.Label(new Rect(35f, 151f, 270f, 42f), GetTowerDescription(towerInfo.Type));
+
+        if (!isPlacingTower && selectedTower != null && selectedTower.Type != TowerType.MultiTarget &&
+            selectedTower.Type != TowerType.AreaOfEffect)
+        {
+            DrawPriorityButton(new Rect(35f, 198f, 270f, 28f), "Closest enemy", TowerTargetPriority.ClosestEnemy);
+            DrawPriorityButton(new Rect(35f, 230f, 270f, 28f), "Most current health", TowerTargetPriority.MostHealth);
+            DrawPriorityButton(new Rect(35f, 262f, 270f, 28f), "Fastest enemy", TowerTargetPriority.FastestEnemy);
+        }
+
+        if (!isPlacingTower && selectedTower != null && GUI.Button(new Rect(35f, 294f, 270f, 28f), "REMOVE TURRET"))
         {
             RemoveSelectedTower();
         }
+    }
+
+    private static string GetTowerDescription(TowerType towerType)
+    {
+        return towerType switch
+        {
+            TowerType.MultiTarget => "Targets the closest enemy and nearby enemies.",
+            TowerType.Frost => "Damages enemies and slows survivors.",
+            TowerType.AreaOfEffect => "Damages all enemies in range.",
+            _ => "Attacks one enemy at a time."
+        };
     }
 
     private void DrawPriorityButton(Rect rect, string label, TowerTargetPriority priority)

@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 
 public class Enemy : MonoBehaviour
 {
@@ -9,13 +10,33 @@ public class Enemy : MonoBehaviour
     public float health;
     public float speed;
     public int ID;
+    [SerializeField] private TMP_Text healthDisplay;
     private float defaultMaxHealth;
     private float defaultSpeed;
     private bool defaultsCached;
+    private Camera playerCamera;
 
     private void Awake()
     {
         CacheDefaults();
+        if (healthDisplay == null)
+        {
+            healthDisplay = GetComponentInChildren<TMP_Text>(true);
+        }
+
+        SwitchCameraMode cameraMode = FindFirstObjectByType<SwitchCameraMode>();
+        playerCamera = cameraMode != null && cameraMode.playerCamera != null
+            ? cameraMode.playerCamera
+            : Camera.main;
+    }
+
+    private void LateUpdate()
+    {
+        if (healthDisplay != null && playerCamera != null)
+        {
+            healthDisplay.transform.LookAt(playerCamera.transform.position, Vector3.up);
+            healthDisplay.transform.Rotate(0f, 180f, 0f, Space.Self);
+        }
     }
 
     public float Health
@@ -24,6 +45,7 @@ public class Enemy : MonoBehaviour
         set
         {
             health = value;
+            UpdateHealthDisplay();
             if (health <= 0)
             {
                 if (EntitySummoner.EnemiesInGame != null && EntitySummoner.EnemiesInGame.Contains(this))
@@ -50,8 +72,21 @@ public class Enemy : MonoBehaviour
         }
 
         health = maxHealth;
+        UpdateHealthDisplay();
         transform.position = GameLoopManager.NodePositions[0];
         NodeIndex = 0;
+    }
+
+    private void UpdateHealthDisplay()
+    {
+        if (healthDisplay != null)
+        {
+            healthDisplay.text = $"{Mathf.CeilToInt(health)}/{Mathf.CeilToInt(maxHealth)}";
+            float healthFraction = maxHealth > 0f ? health / maxHealth : 0f;
+            healthDisplay.color = healthFraction <= 0.25f
+                ? Color.red
+                : healthFraction <= 0.75f ? Color.yellow : Color.green;
+        }
     }
 
     private void CacheDefaults()

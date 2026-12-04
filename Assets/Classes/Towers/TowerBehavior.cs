@@ -29,6 +29,7 @@ public class TowerBehavior : MonoBehaviour
     [SerializeField] private Transform turretHead;
     [SerializeField] private Transform turretMuzzle;
     [SerializeField] private AudioSource attackAudio;
+    [SerializeField] private ParticleSystem attackParticles;
     [SerializeField, Min(0.01f)] private float turretTracerDuration = 0.06f;
     [SerializeField, Min(0.001f)] private float turretTracerWidth = 0.015f;
     [SerializeField] private TowerTargetPriority targetPriority = TowerTargetPriority.ClosestEnemy;
@@ -480,6 +481,11 @@ public class TowerBehavior : MonoBehaviour
         if (attackAudio != null)
         {
             attackAudio.Play();
+        }
+
+        if (attackParticles != null)
+        {
+            attackParticles.Play();
         }
     }
 }
