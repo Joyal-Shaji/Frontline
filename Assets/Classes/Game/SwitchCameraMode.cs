@@ -8,6 +8,7 @@ public class SwitchCameraMode : MonoBehaviour
     public Camera topDownCamera;
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private EditorViewModeMovement editorViewMovement;
+    [SerializeField] private CanvasGroup fpsModeUI;
     [SerializeField] private CanvasGroup editorModeUI;
 
     private void Awake()
@@ -41,20 +42,6 @@ public class SwitchCameraMode : MonoBehaviour
             if (editorViewMovement == null)
             {
                 editorViewMovement = FindFirstObjectByType<EditorViewModeMovement>();
-            }
-        }
-
-        // Find the editor canvas and create a CanvasGroup if the scene does not have one yet.
-        if (editorModeUI == null)
-        {
-            Canvas editorCanvas = FindFirstObjectByType<Canvas>();
-            if (editorCanvas != null)
-            {
-                editorModeUI = editorCanvas.GetComponent<CanvasGroup>();
-                if (editorModeUI == null)
-                {
-                    editorModeUI = editorCanvas.gameObject.AddComponent<CanvasGroup>();
-                }
             }
         }
 
@@ -95,13 +82,8 @@ public class SwitchCameraMode : MonoBehaviour
         playerCamera.enabled = !editorMode;
         topDownCamera.enabled = editorMode;
 
-        // Hide and disable tower-placement controls outside editor mode.
-        if (editorModeUI != null)
-        {
-            editorModeUI.alpha = editorMode ? 1f : 0f;
-            editorModeUI.interactable = editorMode;
-            editorModeUI.blocksRaycasts = editorMode;
-        }
+        SetUIGroup(fpsModeUI, !editorMode);
+        SetUIGroup(editorModeUI, editorMode);
 
         // Disable player movement while using the editor camera.
         if (playerMovement != null)
@@ -134,5 +116,17 @@ public class SwitchCameraMode : MonoBehaviour
         {
             editorAudioListener.enabled = editorMode;
         }
+    }
+
+    private static void SetUIGroup(CanvasGroup group, bool visible)
+    {
+        if (group == null)
+        {
+            return;
+        }
+
+        group.alpha = visible ? 1f : 0f;
+        group.interactable = visible;
+        group.blocksRaycasts = visible;
     }
 }

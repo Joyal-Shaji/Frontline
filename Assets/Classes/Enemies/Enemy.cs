@@ -10,6 +10,7 @@ public class Enemy : MonoBehaviour
     public float health;
     public float speed;
     public int ID;
+    private int killReward;
     [SerializeField] private TMP_Text healthDisplay;
     private float defaultMaxHealth;
     private float defaultSpeed;
@@ -50,13 +51,14 @@ public class Enemy : MonoBehaviour
             {
                 if (EntitySummoner.EnemiesInGame != null && EntitySummoner.EnemiesInGame.Contains(this))
                 {
+                    GameLoopManager.Instance?.AwardMoney(killReward);
                     EntitySummoner.RemoveEnemy(this);
                 }
             }
         }
     }
 
-    public void Init(float healthOverride = 0f, float speedOverride = 0f)
+    public void Init(float healthOverride = 0f, float speedOverride = 0f, int killRewardOverride = 0)
     {
         CacheDefaults();
         maxHealth = defaultMaxHealth;
@@ -71,6 +73,7 @@ public class Enemy : MonoBehaviour
             speed = speedOverride;
         }
 
+        killReward = Mathf.Max(0, killRewardOverride);
         health = maxHealth;
         UpdateHealthDisplay();
         transform.position = GameLoopManager.NodePositions[0];

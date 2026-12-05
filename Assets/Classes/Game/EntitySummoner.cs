@@ -36,7 +36,7 @@ public class EntitySummoner : MonoBehaviour
     }
 
 
-    public static Enemy SummonEnemy(int EnemyID, float healthOverride = 0f, float speedOverride = 0f)
+    public static Enemy SummonEnemy(int EnemyID, float healthOverride = 0f, float speedOverride = 0f, int killReward = 0)
     {
         Enemy SummonedEnemy = null;
 
@@ -47,7 +47,7 @@ public class EntitySummoner : MonoBehaviour
             if (ReferencedQueue.Count > 0)
             {
                 SummonedEnemy = ReferencedQueue.Dequeue();
-                SummonedEnemy.Init(healthOverride, speedOverride);
+                SummonedEnemy.Init(healthOverride, speedOverride, killReward);
                 SummonedEnemy.gameObject.SetActive(true);
             }
             else
@@ -56,7 +56,7 @@ public class EntitySummoner : MonoBehaviour
                 SummonedEnemy = NewEnemy.GetComponent<Enemy>();
                 if (SummonedEnemy != null)
                 {
-                    SummonedEnemy.Init(healthOverride, speedOverride);
+                    SummonedEnemy.Init(healthOverride, speedOverride, killReward);
                 }
             }
         }

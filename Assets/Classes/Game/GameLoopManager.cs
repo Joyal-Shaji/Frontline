@@ -5,6 +5,7 @@ using System;
 using Unity.Collections;
 using UnityEngine.Jobs;
 using Unity.Jobs;
+using TMPro;
 
 public class GameLoopManager : MonoBehaviour
 {
@@ -21,11 +22,20 @@ public class GameLoopManager : MonoBehaviour
     [SerializeField] private AudioClip nextWaveButtonPressSound;
     [SerializeField] private AudioClip waveStartSound;
 
+    [Header("HUD Text")]
+    [SerializeField] private TMP_Text fpsWaveNumberText;
+    [SerializeField] private TMP_Text editorWaveNumberText;
+    [SerializeField] private TMP_Text fpsMoneyText;
+    [SerializeField] private TMP_Text editorMoneyText;
+
+    public static GameLoopManager Instance { get; private set; }
     private WaveConfiguration waveConfiguration;
     private WaveStartInteractable waveButton;
     private int nextWaveIndex;
     private int pendingSpawns;
     private bool waveActive;
+    private int money;
+    private int waveClearRewardPending;
 
     public bool CanStartNextWave => !waveActive && waveConfiguration != null &&
         waveConfiguration.waves != null && nextWaveIndex < waveConfiguration.waves.Length;
@@ -44,6 +54,7 @@ public class GameLoopManager : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
         if (uiAudioSource != null)
         {
             uiAudioSource.ignoreListenerPause = true;
@@ -69,6 +80,7 @@ public class GameLoopManager : MonoBehaviour
         }
 
         LoadWaveConfiguration();
+        RefreshHud();
         ConnectWaveButton();
         StartCoroutine(GameLoop());
     }
@@ -79,6 +91,8 @@ public class GameLoopManager : MonoBehaviour
         {
             waveActive = false;
             Debug.Log($"Wave {nextWaveIndex} complete. Press the Next Wave button to continue.", this);
+            AwardMoney(waveClearRewardPending);
+            waveClearRewardPending = 0;
             UpdateWaveButton();
         }
     }
@@ -110,7 +124,10 @@ public class GameLoopManager : MonoBehaviour
         {
             Debug.LogError("Wave config must contain at least one wave.", this);
             waveConfiguration = null;
+            return;
         }
+
+        money = Mathf.Max(0, waveConfiguration.startingMoney);
     }
 
     private void ConnectWaveButton()
@@ -149,6 +166,7 @@ public class GameLoopManager : MonoBehaviour
         WaveDefinition wave = waveConfiguration.waves[nextWaveIndex];
         nextWaveIndex++;
         waveActive = true;
+        waveClearRewardPending = Mathf.Max(0, wave.clearReward);
         pendingSpawns = 0;
 
         if (wave.enemies != null)
@@ -163,8 +181,31 @@ public class GameLoopManager : MonoBehaviour
         }
 
         Debug.Log($"Starting wave {nextWaveIndex} ({pendingSpawns} enemies).", this);
+        RefreshHud();
         UpdateWaveButton();
         StartCoroutine(SpawnWave(wave));
+    }
+
+    public void AwardMoney(int amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        money += amount;
+        RefreshHud();
+    }
+
+    private void RefreshHud()
+    {
+        string waveText = $"Wave {CurrentWaveNumber}";
+        string moneyText = $"Money: ${money}";
+
+        if (fpsWaveNumberText != null) fpsWaveNumberText.text = waveText;
+        if (editorWaveNumberText != null) editorWaveNumberText.text = waveText;
+        if (fpsMoneyText != null) fpsMoneyText.text = moneyText;
+        if (editorMoneyText != null) editorMoneyText.text = moneyText;
     }
 
     private void PlayUISound(AudioClip clip)
@@ -189,7 +230,7 @@ public class GameLoopManager : MonoBehaviour
 
                 for (int i = 0; i < entry.count; i++)
                 {
-                    EntitySummoner.SummonEnemy(entry.enemyID, entry.health, entry.speed);
+                    EntitySummoner.SummonEnemy(entry.enemyID, entry.health, entry.speed, entry.killReward);
                     pendingSpawns--;
 
                     if (spawnInterval > 0f && pendingSpawns > 0)
@@ -263,11 +304,20 @@ public class GameLoopManager : MonoBehaviour
             EnemiesToRemove.Enqueue(EnemyToRemove);
         }
     }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
 }
 
 [Serializable]
 public class WaveConfiguration
 {
+    public int startingMoney;
     public WaveDefinition[] waves;
 }
 
@@ -275,6 +325,7 @@ public class WaveConfiguration
 public class WaveDefinition
 {
     public float spawnInterval = 1f;
+    public int clearReward;
     public WaveEnemyEntry[] enemies;
 }
 
@@ -285,6 +336,7 @@ public class WaveEnemyEntry
     public int count;
     public float health;
     public float speed;
+    public int killReward;
 }
 
 public struct MoveEnemiesJob : IJobParallelForTransform
