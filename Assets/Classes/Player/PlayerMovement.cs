@@ -33,6 +33,15 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Transform spawnPoint;
     [SerializeField] private float fallThreshold = -200f;
 
+    [Header("Footstep Audio")]
+    [SerializeField] private AudioSource footstepAudioSource;
+    [SerializeField] private AudioClip footstepSound;
+    [SerializeField, Range(0.1f, 3f)] private float footstepPitch = 1f;
+    [SerializeField, Range(0.1f, 3f)] private float sprintFootstepPitch = 1.35f;
+    [SerializeField, Min(0f)] private float footstepGroundTolerance = 1f;
+    [SerializeField] private AudioSource jumpAudioSource;
+    [SerializeField] private AudioClip jumpSound;
+
     private CharacterController characterController;
     private Vector3 horizontalVelocity;
     private Vector3 startingPosition;
@@ -44,6 +53,15 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        SeparateJumpAudioSourceIfShared();
+        if (footstepAudioSource != null)
+        {
+            footstepAudioSource.clip = footstepSound;
+            footstepAudioSource.loop = true;
+            footstepAudioSource.playOnAwake = false;
+            footstepAudioSource.pitch = footstepPitch;
+        }
+
         startingPosition = transform.position;
         startingRotation = transform.rotation;
         yaw = transform.eulerAngles.y;
@@ -53,6 +71,26 @@ public class PlayerMovement : MonoBehaviour
         {
             pitch = Mathf.DeltaAngle(0f, pitchTarget.localEulerAngles.x);
         }
+    }
+
+    private void SeparateJumpAudioSourceIfShared()
+    {
+        if (footstepAudioSource == null || jumpAudioSource != footstepAudioSource)
+        {
+            return;
+        }
+
+        AudioSource sharedSource = footstepAudioSource;
+        jumpAudioSource = gameObject.AddComponent<AudioSource>();
+        jumpAudioSource.outputAudioMixerGroup = sharedSource.outputAudioMixerGroup;
+        jumpAudioSource.volume = sharedSource.volume;
+        jumpAudioSource.spatialBlend = sharedSource.spatialBlend;
+        jumpAudioSource.priority = sharedSource.priority;
+        jumpAudioSource.dopplerLevel = sharedSource.dopplerLevel;
+        jumpAudioSource.minDistance = sharedSource.minDistance;
+        jumpAudioSource.maxDistance = sharedSource.maxDistance;
+        jumpAudioSource.rolloffMode = sharedSource.rolloffMode;
+        jumpAudioSource.ignoreListenerPause = sharedSource.ignoreListenerPause;
     }
 
     private void OnEnable()
@@ -75,6 +113,11 @@ public class PlayerMovement : MonoBehaviour
         DisableAction(jumpAction);
         DisableAction(sprintAction);
         DisableAction(lookAction);
+
+        if (footstepAudioSource != null)
+        {
+            footstepAudioSource.Stop();
+        }
 
         if (lockCursor)
         {
@@ -126,11 +169,59 @@ public class PlayerMovement : MonoBehaviour
             if (jumpHeld)
             {
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                if (jumpAudioSource != null && jumpSound != null)
+                {
+                    jumpAudioSource.PlayOneShot(jumpSound);
+                }
             }
         }
 
         verticalVelocity += gravity * Time.deltaTime;
         characterController.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+        UpdateFootsteps(horizontalVelocity, isSprinting);
+    }
+
+    private void UpdateFootsteps(Vector3 movementVelocity, bool isSprinting)
+    {
+        if (!IsGroundedForFootsteps() || movementVelocity.sqrMagnitude < 0.01f)
+        {
+            if (footstepAudioSource != null && footstepAudioSource.isPlaying)
+            {
+                footstepAudioSource.Stop();
+            }
+
+            return;
+        }
+
+        if (footstepAudioSource == null || footstepSound == null)
+        {
+            return;
+        }
+
+        footstepAudioSource.pitch = isSprinting ? sprintFootstepPitch : footstepPitch;
+        if (!footstepAudioSource.isPlaying)
+        {
+            footstepAudioSource.Play();
+        }
+    }
+
+    private bool IsGroundedForFootsteps()
+    {
+        Bounds controllerBounds = characterController.bounds;
+        float rayLength = controllerBounds.extents.y + footstepGroundTolerance;
+        bool groundFound = Physics.Raycast(
+            controllerBounds.center,
+            Vector3.down,
+            out RaycastHit hit,
+            rayLength,
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        Debug.DrawRay(
+            controllerBounds.center,
+            Vector3.down * rayLength,
+            groundFound ? Color.green : Color.red);
+
+        return characterController.isGrounded || groundFound;
     }
 
     private void Respawn()

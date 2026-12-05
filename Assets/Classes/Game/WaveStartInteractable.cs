@@ -68,6 +68,7 @@ public sealed class WaveStartInteractable : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance) &&
             (hit.collider.gameObject == gameObject || hit.collider.transform.IsChildOf(transform)))
         {
+            gameLoopManager.PlayNextWaveButtonPressSound();
             gameLoopManager.StartNextWave();
         }
     }

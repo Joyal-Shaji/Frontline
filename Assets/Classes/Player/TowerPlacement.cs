@@ -10,6 +10,9 @@ public class TowerPlacement : MonoBehaviour
     [Tooltip("Layers the placement ray passes through, such as invisible map borders.")]
     [SerializeField] private LayerMask ignoredPlacementLayers = 1 << 2;
     [SerializeField, Min(0f)] private float raycastDistance = 500f;
+    [Header("Editor Button Audio")]
+    [SerializeField] private AudioSource editorButtonAudioSource;
+    [SerializeField] private AudioClip editorButtonPressSound;
 
     private GameObject currentPlacingTower;
     private GameObject currentPlacingTowerPrefab;
@@ -140,6 +143,8 @@ public class TowerPlacement : MonoBehaviour
             Debug.LogWarning("Cannot place a tower because no tower prefab was provided.", this);
             return;
         }
+
+        PlayEditorButtonPressSound();
 
         if (currentPlacingTower != null && currentPlacingTowerPrefab == tower)
         {
@@ -275,7 +280,16 @@ public class TowerPlacement : MonoBehaviour
         string buttonLabel = selectedTower.TargetPriority == priority ? $"✓  {label}" : label;
         if (GUI.Button(rect, buttonLabel))
         {
+            PlayEditorButtonPressSound();
             selectedTower.SetTargetPriority(priority);
+        }
+    }
+
+    private void PlayEditorButtonPressSound()
+    {
+        if (editorButtonAudioSource != null && editorButtonPressSound != null)
+        {
+            editorButtonAudioSource.PlayOneShot(editorButtonPressSound);
         }
     }
 
@@ -286,6 +300,7 @@ public class TowerPlacement : MonoBehaviour
             return;
         }
 
+        PlayEditorButtonPressSound();
         TowerBehavior towerToRemove = selectedTower;
         selectedTower = null;
         towerToRemove.ShowRangeIndicator(false);

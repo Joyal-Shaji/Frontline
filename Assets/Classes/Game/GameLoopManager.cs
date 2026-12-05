@@ -15,6 +15,12 @@ public class GameLoopManager : MonoBehaviour
     public bool loopShouldEnd;
     [SerializeField] private TextAsset waveConfigurationFile;
 
+    [Header("Menu and Wave Audio")]
+    [SerializeField] private AudioSource uiAudioSource;
+    [SerializeField] private AudioClip menuButtonPressSound;
+    [SerializeField] private AudioClip nextWaveButtonPressSound;
+    [SerializeField] private AudioClip waveStartSound;
+
     private WaveConfiguration waveConfiguration;
     private WaveStartInteractable waveButton;
     private int nextWaveIndex;
@@ -25,6 +31,24 @@ public class GameLoopManager : MonoBehaviour
         waveConfiguration.waves != null && nextWaveIndex < waveConfiguration.waves.Length;
     public bool IsWaveActive => waveActive;
     public int CurrentWaveNumber => waveActive ? nextWaveIndex : nextWaveIndex + 1;
+
+    public void PlayMenuButtonPressSound()
+    {
+        PlayUISound(menuButtonPressSound);
+    }
+
+    public void PlayNextWaveButtonPressSound()
+    {
+        PlayUISound(nextWaveButtonPressSound);
+    }
+
+    private void Awake()
+    {
+        if (uiAudioSource != null)
+        {
+            uiAudioSource.ignoreListenerPause = true;
+        }
+    }
 
     void Start()
     {
@@ -121,6 +145,7 @@ public class GameLoopManager : MonoBehaviour
             return;
         }
 
+        PlayUISound(waveStartSound);
         WaveDefinition wave = waveConfiguration.waves[nextWaveIndex];
         nextWaveIndex++;
         waveActive = true;
@@ -140,6 +165,14 @@ public class GameLoopManager : MonoBehaviour
         Debug.Log($"Starting wave {nextWaveIndex} ({pendingSpawns} enemies).", this);
         UpdateWaveButton();
         StartCoroutine(SpawnWave(wave));
+    }
+
+    private void PlayUISound(AudioClip clip)
+    {
+        if (uiAudioSource != null && clip != null)
+        {
+            uiAudioSource.PlayOneShot(clip);
+        }
     }
 
     private IEnumerator SpawnWave(WaveDefinition wave)

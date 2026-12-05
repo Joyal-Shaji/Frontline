@@ -19,6 +19,7 @@ public sealed class MainMenu : MonoBehaviour
     private bool gameStarted;
     private float previousTimeScale = 1f;
     private bool previousAudioPause;
+    private GameLoopManager gameLoopManager;
     public bool IsGameplayActive => isPlaying;
     private float masterVolume = 1f;
     private bool fullscreen;
@@ -52,6 +53,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Awake()
     {
+        gameLoopManager = FindFirstObjectByType<GameLoopManager>();
         previousTimeScale = Time.timeScale;
         previousAudioPause = AudioListener.pause;
         Time.timeScale = 0f;
@@ -223,18 +225,22 @@ public sealed class MainMenu : MonoBehaviour
         string startLabel = gameStarted ? "RESUME GAME" : "START GAME";
         if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight), startLabel, buttonStyle))
         {
+            PlayMenuButtonPressSound();
             StartGame();
         }
         if (GUI.Button(new Rect(buttonX, buttonY + buttonHeight + spacing, buttonWidth, 50f), "SETTINGS", secondaryButtonStyle))
         {
+            PlayMenuButtonPressSound();
             currentPage = MenuPage.Settings;
         }
         if (GUI.Button(new Rect(buttonX, buttonY + (buttonHeight + spacing) * 2f, buttonWidth, 50f), "CONTROLS", secondaryButtonStyle))
         {
+            PlayMenuButtonPressSound();
             currentPage = MenuPage.Controls;
         }
         if (GUI.Button(new Rect(buttonX, buttonY + (buttonHeight + spacing) * 3f, buttonWidth, 50f), "CLOSE GAME", secondaryButtonStyle))
         {
+            PlayMenuButtonPressSound();
             CloseGame();
         }
     }
@@ -258,12 +264,14 @@ public sealed class MainMenu : MonoBehaviour
         bool nextFullscreen = GUI.Toggle(new Rect(left, 348f, width, 34f), fullscreen, "  Fullscreen", toggleStyle);
         if (nextFullscreen != fullscreen)
         {
+            PlayMenuButtonPressSound();
             fullscreen = nextFullscreen;
             Screen.fullScreen = fullscreen;
         }
 
         if (GUI.Button(new Rect(left, panelHeight - 100f, width, 48f), "BACK", secondaryButtonStyle))
         {
+            PlayMenuButtonPressSound();
             currentPage = MenuPage.Main;
         }
     }
@@ -289,6 +297,7 @@ public sealed class MainMenu : MonoBehaviour
 
         if (GUI.Button(new Rect(left, panelHeight - 100f, width, 48f), "BACK", secondaryButtonStyle))
         {
+            PlayMenuButtonPressSound();
             currentPage = MenuPage.Main;
         }
     }
@@ -304,10 +313,23 @@ public sealed class MainMenu : MonoBehaviour
         isPlaying = true;
         gameStarted = true;
         Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
-        AudioListener.pause = previousAudioPause;
+        AudioListener.pause = false;
         RestoreGameplayInput();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    private void PlayMenuButtonPressSound()
+    {
+        if (gameLoopManager == null)
+        {
+            gameLoopManager = FindFirstObjectByType<GameLoopManager>();
+        }
+
+        if (gameLoopManager != null)
+        {
+            gameLoopManager.PlayMenuButtonPressSound();
+        }
     }
 
     private static void CloseGame()
