@@ -338,7 +338,7 @@ MonoBehaviour:
   multiTargetCount: 3
   multiTargetClusterRadius: 3.5
   frostSlowPerHit: 1
-  frostMinimumSpeed: 2
+  frostMinimumSpeed: 0.3
   rangeCircleSegments: 64
   rangeCircleOpacity: 0.5
 --- !u!65 &633166375631672349

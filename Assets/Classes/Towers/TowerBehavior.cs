@@ -37,7 +37,7 @@ public class TowerBehavior : MonoBehaviour
     [SerializeField, Min(1)] private int multiTargetCount = 3;
     [SerializeField, Min(0f)] private float multiTargetClusterRadius = 3.5f;
     [SerializeField, Min(0f)] private float frostSlowPerHit = 1f;
-    [SerializeField, Min(0f)] private float frostMinimumSpeed = 2f;
+    [SerializeField, Min(0f)] private float frostMinimumSpeed = 0.3f;
 
     [Header("Range Indicator")]
     [SerializeField, Range(16, 128)] private int rangeCircleSegments = 64;
