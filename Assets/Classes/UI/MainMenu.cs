@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public sealed class MainMenu : MonoBehaviour
 {
@@ -8,7 +9,8 @@ public sealed class MainMenu : MonoBehaviour
     {
         Main,
         Settings,
-        Controls
+        Controls,
+        GameOver
     }
 
     private readonly List<Behaviour> gameplayBehaviours = new List<Behaviour>();
@@ -17,6 +19,7 @@ public sealed class MainMenu : MonoBehaviour
     private MenuPage currentPage;
     private bool isPlaying;
     private bool gameStarted;
+    private bool gameOver;
     private float previousTimeScale = 1f;
     private bool previousAudioPause;
     private GameLoopManager gameLoopManager;
@@ -41,8 +44,10 @@ public sealed class MainMenu : MonoBehaviour
     private GUIStyle sliderThumbStyle;
     private GUIStyle toggleStyle;
 
+    public static MainMenu Instance { get; private set; }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void EnsureMenuExists()
+    public static void EnsureMenuExists()
     {
         if (FindFirstObjectByType<MainMenu>() == null)
         {
@@ -53,6 +58,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
         gameLoopManager = FindFirstObjectByType<GameLoopManager>();
         previousTimeScale = Time.timeScale;
         previousAudioPause = AudioListener.pause;
@@ -71,6 +77,11 @@ public sealed class MainMenu : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+
         if (!isPlaying)
         {
             Time.timeScale = previousTimeScale;
@@ -108,7 +119,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Update()
     {
-        if (!gameStarted || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (gameOver || !gameStarted || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             return;
         }
@@ -135,6 +146,30 @@ public sealed class MainMenu : MonoBehaviour
         AudioListener.pause = true;
         isPlaying = false;
         currentPage = MenuPage.Main;
+
+        DisableGameplayInput<PlayerMovement>();
+        DisableGameplayInput<SwitchCameraMode>();
+        DisableGameplayInput<EditorViewModeMovement>();
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void ShowGameOver()
+    {
+        if (gameOver)
+        {
+            return;
+        }
+
+        gameOver = true;
+        gameStarted = true;
+        previousTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
+        previousAudioPause = AudioListener.pause;
+        Time.timeScale = 0f;
+        AudioListener.pause = true;
+        isPlaying = false;
+        currentPage = MenuPage.GameOver;
 
         DisableGameplayInput<PlayerMovement>();
         DisableGameplayInput<SwitchCameraMode>();
@@ -182,7 +217,10 @@ public sealed class MainMenu : MonoBehaviour
 
         float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 650f, 1.25f);
         float panelWidth = 440f;
-        float panelHeight = currentPage == MenuPage.Main ? 490f : currentPage == MenuPage.Controls ? 590f : 540f;
+        float panelHeight = currentPage == MenuPage.Main ? 490f
+            : currentPage == MenuPage.Controls ? 590f
+            : currentPage == MenuPage.GameOver ? 420f
+            : 540f;
         float x = (Screen.width - panelWidth * scale) * 0.5f;
         float y = (Screen.height - panelHeight * scale) * 0.5f;
         Matrix4x4 previousMatrix = GUI.matrix;
@@ -206,6 +244,10 @@ public sealed class MainMenu : MonoBehaviour
         else if (currentPage == MenuPage.Settings)
         {
             DrawSettingsPage(panelWidth, panelHeight);
+        }
+        else if (currentPage == MenuPage.GameOver)
+        {
+            DrawGameOverPage(panelWidth, panelHeight);
         }
         else
         {
@@ -302,6 +344,25 @@ public sealed class MainMenu : MonoBehaviour
         }
     }
 
+    private void DrawGameOverPage(float panelWidth, float panelHeight)
+    {
+        float left = 56f;
+        float width = panelWidth - 112f;
+        GUI.Label(new Rect(left, 175f, width, 54f), "GAME OVER", headingStyle);
+
+        if (GUI.Button(new Rect(left, 255f, width, 58f), "RESTART", buttonStyle))
+        {
+            PlayMenuButtonPressSound();
+            RestartScene();
+        }
+
+        if (GUI.Button(new Rect(left, 329f, width, 50f), "CLOSE GAME", secondaryButtonStyle))
+        {
+            PlayMenuButtonPressSound();
+            CloseGame();
+        }
+    }
+
     private void DrawControlRow(float y, string key, string description, float width)
     {
         GUI.Label(new Rect(0f, y, 150f, 30f), key, bodyStyle);
@@ -317,6 +378,13 @@ public sealed class MainMenu : MonoBehaviour
         RestoreGameplayInput();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    private static void RestartScene()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     private void PlayMenuButtonPressSound()
@@ -373,19 +441,28 @@ public sealed class MainMenu : MonoBehaviour
         {
             fontSize = 21,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = new Color32(22, 66, 14, 255) }
+            normal = { textColor = new Color32(22, 66, 14, 255) },
+            hover = { textColor = new Color32(22, 66, 14, 255) },
+            active = { textColor = new Color32(22, 66, 14, 255) },
+            focused = { textColor = new Color32(22, 66, 14, 255) }
         };
         bodyStyle = new GUIStyle(GUI.skin.label)
         {
             fontSize = 16,
             fontStyle = FontStyle.Bold,
-            normal = { textColor = new Color32(35, 44, 30, 255) }
+            normal = { textColor = new Color32(35, 44, 30, 255) },
+            hover = { textColor = new Color32(35, 44, 30, 255) },
+            active = { textColor = new Color32(35, 44, 30, 255) },
+            focused = { textColor = new Color32(35, 44, 30, 255) }
         };
         footerStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleLeft,
             fontSize = 13,
-            normal = { textColor = new Color32(77, 83, 62, 255) }
+            normal = { textColor = new Color32(77, 83, 62, 255) },
+            hover = { textColor = new Color32(77, 83, 62, 255) },
+            active = { textColor = new Color32(77, 83, 62, 255) },
+            focused = { textColor = new Color32(77, 83, 62, 255) }
         };
         sliderStyle = new GUIStyle(GUI.skin.horizontalSlider)
         {

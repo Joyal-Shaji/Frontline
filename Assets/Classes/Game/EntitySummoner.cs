@@ -10,6 +10,20 @@ public class EntitySummoner : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     private static bool IsInitialized;
+
+    public static void Reset()
+    {
+        EnemiesInGame?.Clear();
+        EnemiesInGameTransforms?.Clear();
+        EnemyPrefabs?.Clear();
+        EnemyObjectPools?.Clear();
+        EnemiesInGame = null;
+        EnemiesInGameTransforms = null;
+        EnemyPrefabs = null;
+        EnemyObjectPools = null;
+        IsInitialized = false;
+    }
+
     public static void Init()
     {
         if (!IsInitialized)

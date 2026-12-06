@@ -22,6 +22,7 @@ public class TowerBehavior : MonoBehaviour
 {
     [Header("Combat")]
     [SerializeField] private TowerType towerType = TowerType.Basic;
+    [SerializeField, Min(0)] private int towerCost = 100;
     [SerializeField, Min(0.1f)] private float range = 6.5f;
     [SerializeField, Min(0f)] private float damage = 20f;
     [SerializeField, Min(0.05f)] private float attacksPerSecond = 1f;
@@ -49,8 +50,10 @@ public class TowerBehavior : MonoBehaviour
     private MeshRenderer rangeIndicatorRenderer;
     private MeshFilter rangeIndicatorMeshFilter;
     private bool isPlacementPreview;
+    private bool placementIsAffordable = true;
 
     public float Range => range;
+    public int Cost => Mathf.Max(0, towerCost);
     public TowerTargetPriority TargetPriority => targetPriority;
     public float Damage => damage;
     public float AttacksPerSecond => attacksPerSecond;
@@ -116,6 +119,18 @@ public class TowerBehavior : MonoBehaviour
         isPlacementPreview = preview;
         enabled = !preview;
         ShowRangeIndicator(preview);
+        UpdateRangeIndicatorColor();
+    }
+
+    public void SetPlacementAffordable(bool affordable)
+    {
+        if (placementIsAffordable == affordable)
+        {
+            return;
+        }
+
+        placementIsAffordable = affordable;
+        UpdateRangeIndicatorColor();
     }
 
     public void ShowRangeIndicator(bool visible)
@@ -392,16 +407,6 @@ public class TowerBehavior : MonoBehaviour
         if (discShader != null)
         {
             rangeIndicatorMaterial = new Material(discShader);
-            Color color = new Color(0.82f, 0.84f, 0.86f, rangeCircleOpacity);
-            if (rangeIndicatorMaterial.HasProperty("_BaseColor"))
-            {
-                rangeIndicatorMaterial.SetColor("_BaseColor", color);
-            }
-            if (rangeIndicatorMaterial.HasProperty("_Color"))
-            {
-                rangeIndicatorMaterial.SetColor("_Color", color);
-            }
-
             rangeIndicatorMaterial.SetFloat("_Surface", 1f);
             rangeIndicatorMaterial.SetFloat("_Blend", 0f);
             rangeIndicatorMaterial.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
@@ -411,10 +416,32 @@ public class TowerBehavior : MonoBehaviour
             rangeIndicatorMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             rangeIndicatorMaterial.renderQueue = (int)RenderQueue.Transparent;
             rangeIndicatorRenderer.sharedMaterial = rangeIndicatorMaterial;
+            UpdateRangeIndicatorColor();
         }
 
         rangeIndicator.SetActive(false);
         UpdateRangeCircle();
+    }
+
+    private void UpdateRangeIndicatorColor()
+    {
+        if (rangeIndicatorMaterial == null)
+        {
+            return;
+        }
+
+        Color color = isPlacementPreview && !placementIsAffordable
+            ? new Color(1f, 0f, 0f, rangeCircleOpacity)
+            : new Color(0.82f, 0.84f, 0.86f, rangeCircleOpacity);
+
+        if (rangeIndicatorMaterial.HasProperty("_BaseColor"))
+        {
+            rangeIndicatorMaterial.SetColor("_BaseColor", color);
+        }
+        if (rangeIndicatorMaterial.HasProperty("_Color"))
+        {
+            rangeIndicatorMaterial.SetColor("_Color", color);
+        }
     }
 
     private void UpdateRangeCircle()

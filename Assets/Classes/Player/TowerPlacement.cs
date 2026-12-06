@@ -90,6 +90,15 @@ public class TowerPlacement : MonoBehaviour
             return;
         }
 
+        TowerBehavior placingTower = currentPlacingTower.GetComponent<TowerBehavior>();
+        GameLoopManager gameLoopManager = GameLoopManager.Instance;
+        bool canAffordTower = placingTower != null && gameLoopManager != null &&
+            gameLoopManager.CanAfford(placingTower.Cost);
+        if (placingTower != null)
+        {
+            placingTower.SetPlacementAffordable(canAffordTower);
+        }
+
         Ray placementRay = editorCamera.ScreenPointToRay(mouse.position.ReadValue());
         RaycastHit[] hits = Physics.RaycastAll(
             placementRay,
@@ -119,14 +128,16 @@ public class TowerPlacement : MonoBehaviour
                 hit.collider.GetComponentInParent<TowerBehavior>() == null;
 
             // Ignore clicks over UI; the UI click that selected the tower must not place it.
-            if (currentPlacementIsValid && mouse.leftButton.wasPressedThisFrame &&
+            if (currentPlacementIsValid && canAffordTower && mouse.leftButton.wasPressedThisFrame &&
                 !IsPointerOverUI() && !IsPointerOverPriorityPanel(mouse.position.ReadValue()))
             {
-                TowerBehavior placedTower = currentPlacingTower.GetComponent<TowerBehavior>();
-                if (placedTower != null)
+                if (!gameLoopManager.TrySpendMoney(placingTower.Cost))
                 {
-                    placedTower.SetPlacementPreview(false);
+                    placingTower.SetPlacementAffordable(false);
+                    return;
                 }
+
+                placingTower.SetPlacementPreview(false);
                 SelectTower(null);
                 currentPlacingTower = null;
                 currentPlacingTowerPrefab = null;
@@ -244,7 +255,7 @@ public class TowerPlacement : MonoBehaviour
         }
 
         GUI.Box(PriorityPanelRect, isPlacingTower ? "TOWER SELECTED" : "TURRET SETTINGS");
-        GUI.Label(new Rect(35f, 52f, 270f, 24f), $"Type: {towerInfo.Type}");
+        GUI.Label(new Rect(35f, 52f, 270f, 24f), $"Type: {towerInfo.Type}  |  Cost: ${towerInfo.Cost}");
         GUI.Label(new Rect(35f, 76f, 270f, 24f), $"Range: {towerInfo.Range:0.0} m");
         GUI.Label(new Rect(35f, 100f, 270f, 24f), $"Damage: {towerInfo.Damage:0.#}");
         GUI.Label(new Rect(35f, 124f, 270f, 24f), $"Attacks per second: {towerInfo.AttacksPerSecond:0.##}");

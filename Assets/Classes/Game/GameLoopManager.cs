@@ -27,6 +27,7 @@ public class GameLoopManager : MonoBehaviour
     [SerializeField] private TMP_Text editorWaveNumberText;
     [SerializeField] private TMP_Text fpsMoneyText;
     [SerializeField] private TMP_Text editorMoneyText;
+    [SerializeField] private TMP_Text playerHealthText;
 
     public static GameLoopManager Instance { get; private set; }
     private WaveConfiguration waveConfiguration;
@@ -35,12 +36,30 @@ public class GameLoopManager : MonoBehaviour
     private int pendingSpawns;
     private bool waveActive;
     private int money;
+    private int playerHealth = 1000;
     private int waveClearRewardPending;
 
     public bool CanStartNextWave => !waveActive && waveConfiguration != null &&
         waveConfiguration.waves != null && nextWaveIndex < waveConfiguration.waves.Length;
     public bool IsWaveActive => waveActive;
     public int CurrentWaveNumber => waveActive ? nextWaveIndex : nextWaveIndex + 1;
+
+    public bool CanAfford(int amount)
+    {
+        return amount >= 0 && money >= amount;
+    }
+
+    public bool TrySpendMoney(int amount)
+    {
+        if (!CanAfford(amount))
+        {
+            return false;
+        }
+
+        money -= amount;
+        RefreshHud();
+        return true;
+    }
 
     public void PlayMenuButtonPressSound()
     {
@@ -63,6 +82,7 @@ public class GameLoopManager : MonoBehaviour
 
     void Start()
     {
+        MainMenu.EnsureMenuExists();
         EnemiesToRemove = new Queue<Enemy>();
         EntitySummoner.Init();
 
@@ -128,6 +148,7 @@ public class GameLoopManager : MonoBehaviour
         }
 
         money = Mathf.Max(0, waveConfiguration.startingMoney);
+        playerHealth = Mathf.Max(0, waveConfiguration.startingPlayerHealth);
     }
 
     private void ConnectWaveButton()
@@ -201,11 +222,29 @@ public class GameLoopManager : MonoBehaviour
     {
         string waveText = $"Wave {CurrentWaveNumber}";
         string moneyText = $"Money: ${money}";
+        string healthText = $"Health: {playerHealth}";
 
         if (fpsWaveNumberText != null) fpsWaveNumberText.text = waveText;
         if (editorWaveNumberText != null) editorWaveNumberText.text = waveText;
         if (fpsMoneyText != null) fpsMoneyText.text = moneyText;
         if (editorMoneyText != null) editorMoneyText.text = moneyText;
+        if (playerHealthText != null) playerHealthText.text = healthText;
+    }
+
+    private void DamagePlayerForLeak(Enemy enemy)
+    {
+        if (enemy == null || enemy.Health <= 0f)
+        {
+            return;
+        }
+
+        int damage = Mathf.CeilToInt(enemy.Health);
+        playerHealth = Mathf.Max(0, playerHealth - damage);
+        RefreshHud();
+        if (playerHealth == 0)
+        {
+            MainMenu.Instance?.ShowGameOver();
+        }
     }
 
     private void PlayUISound(AudioClip clip)
@@ -290,7 +329,9 @@ public class GameLoopManager : MonoBehaviour
 
             while (EnemiesToRemove.Count > 0)
             {
-                EntitySummoner.RemoveEnemy(EnemiesToRemove.Dequeue());
+                Enemy escapedEnemy = EnemiesToRemove.Dequeue();
+                DamagePlayerForLeak(escapedEnemy);
+                EntitySummoner.RemoveEnemy(escapedEnemy);
             }
 
             yield return null;
@@ -310,6 +351,9 @@ public class GameLoopManager : MonoBehaviour
         if (Instance == this)
         {
             Instance = null;
+            NodePositions = null;
+            EnemiesToRemove = null;
+            EntitySummoner.Reset();
         }
     }
 }
@@ -318,6 +362,7 @@ public class GameLoopManager : MonoBehaviour
 public class WaveConfiguration
 {
     public int startingMoney;
+    public int startingPlayerHealth = 1000;
     public WaveDefinition[] waves;
 }
 

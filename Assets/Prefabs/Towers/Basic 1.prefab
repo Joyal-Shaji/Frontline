@@ -80,6 +80,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerBehavior
   towerType: 0
+  towerCost: 100
   range: 6.5
   damage: 20
   attacksPerSecond: 1
