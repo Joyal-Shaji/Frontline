@@ -1,6 +1,6 @@
 {
     "startingMoney": 0,
-    "startingPlayerHealth": 1000,
+    "startingPlayerHealth": 10000,
     "waves": [
         {
             "spawnInterval": 1.0,
@@ -12,6 +12,13 @@
                     "health": 50,
                     "speed": 1,
                     "killReward": 10
+                },
+                {
+                    "enemyID": 1,
+                    "count": 3,
+                    "health": 25,
+                    "speed": 2.5,
+                    "killReward": 5
                 }
             ]
         },
@@ -45,6 +52,20 @@
                     "health": 180,
                     "speed": 2.2,
                     "killReward": 20
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 450,
+                    "speed": 0.7,
+                    "killReward": 35
+                },
+                {
+                    "enemyID": 1,
+                    "count": 5,
+                    "health": 60,
+                    "speed": 3.2,
+                    "killReward": 10
                 }
             ]
         },
@@ -98,6 +119,20 @@
                     "health": 20,
                     "speed": 3.5,
                     "killReward": 10
+                },
+                {
+                    "enemyID": 1,
+                    "count": 3,
+                    "health": 250,
+                    "speed": 1,
+                    "killReward": 20
+                },
+                {
+                    "enemyID": 1,
+                    "count": 6,
+                    "health": 45,
+                    "speed": 5,
+                    "killReward": 8
                 }
             ]
         },
@@ -111,6 +146,20 @@
                     "health": 20,
                     "speed": 3.5,
                     "killReward": 10
+                },
+                {
+                    "enemyID": 1,
+                    "count": 5,
+                    "health": 100,
+                    "speed": 4.5,
+                    "killReward": 15
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 500,
+                    "speed": 1,
+                    "killReward": 30
                 }
             ]
         },
@@ -124,6 +173,20 @@
                     "health": 1500,
                     "speed": 0.5,
                     "killReward": 0
+                },
+                {
+                    "enemyID": 1,
+                    "count": 6,
+                    "health": 60,
+                    "speed": 4.5,
+                    "killReward": 10
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 350,
+                    "speed": 1.2,
+                    "killReward": 25
                 }
             ]
         },
@@ -137,6 +200,20 @@
                     "health": 40,
                     "speed": 3.5,
                     "killReward": 7
+                },
+                {
+                    "enemyID": 1,
+                    "count": 5,
+                    "health": 350,
+                    "speed": 1,
+                    "killReward": 30
+                },
+                {
+                    "enemyID": 1,
+                    "count": 3,
+                    "health": 100,
+                    "speed": 5,
+                    "killReward": 12
                 }
             ]
         },
@@ -204,6 +281,236 @@
                     "health": 10000,
                     "speed": 5,
                     "killReward": 35
+                },
+                {
+                    "enemyID": 1,
+                    "count": 12,
+                    "health": 500,
+                    "speed": 3.5,
+                    "killReward": 60
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 3000,
+                    "speed": 1,
+                    "killReward": 100
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.5,
+            "clearReward": 200,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 6000,
+                    "speed": 2.5,
+                    "killReward": 60
+                },
+                {
+                    "enemyID": 1,
+                    "count": 3,
+                    "health": 1200,
+                    "speed": 4.5,
+                    "killReward": 35
+                },
+                {
+                    "enemyID": 1,
+                    "count": 1,
+                    "health": 7000,
+                    "speed": 1,
+                    "killReward": 75
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.45,
+            "clearReward": 250,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 3,
+                    "health": 6500,
+                    "speed": 2.8,
+                    "killReward": 75
+                },
+                {
+                    "enemyID": 1,
+                    "count": 5,
+                    "health": 900,
+                    "speed": 5,
+                    "killReward": 25
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 8500,
+                    "speed": 1.2,
+                    "killReward": 90
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.4,
+            "clearReward": 300,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 4,
+                    "health": 6500,
+                    "speed": 3,
+                    "killReward": 80
+                },
+                {
+                    "enemyID": 1,
+                    "count": 6,
+                    "health": 1000,
+                    "speed": 5,
+                    "killReward": 30
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 9000,
+                    "speed": 1.3,
+                    "killReward": 100
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.4,
+            "clearReward": 400,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 5,
+                    "health": 7000,
+                    "speed": 3.2,
+                    "killReward": 90
+                },
+                {
+                    "enemyID": 1,
+                    "count": 8,
+                    "health": 1200,
+                    "speed": 5.2,
+                    "killReward": 35
+                },
+                {
+                    "enemyID": 1,
+                    "count": 2,
+                    "health": 10000,
+                    "speed": 1.4,
+                    "killReward": 110
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.35,
+            "clearReward": 550,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 5,
+                    "health": 8000,
+                    "speed": 3.5,
+                    "killReward": 100
+                },
+                {
+                    "enemyID": 1,
+                    "count": 1,
+                    "health": 10000,
+                    "speed": 1.5,
+                    "killReward": 130
+                },
+                {
+                    "enemyID": 1,
+                    "count": 8,
+                    "health": 1500,
+                    "speed": 5.2,
+                    "killReward": 40
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.3,
+            "clearReward": 700,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 8,
+                    "health": 7000,
+                    "speed": 3.8,
+                    "killReward": 110
+                },
+                {
+                    "enemyID": 1,
+                    "count": 1,
+                    "health": 8000,
+                    "speed": 1.8,
+                    "killReward": 150
+                },
+                {
+                    "enemyID": 1,
+                    "count": 10,
+                    "health": 1300,
+                    "speed": 5.5,
+                    "killReward": 35
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.25,
+            "clearReward": 900,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 10,
+                    "health": 7000,
+                    "speed": 4.5,
+                    "killReward": 120
+                },
+                {
+                    "enemyID": 1,
+                    "count": 1,
+                    "health": 5000,
+                    "speed": 2,
+                    "killReward": 150
+                },
+                {
+                    "enemyID": 1,
+                    "count": 12,
+                    "health": 1000,
+                    "speed": 5.5,
+                    "killReward": 30
+                }
+            ]
+        },
+        {
+            "spawnInterval": 0.75,
+            "clearReward": 1500,
+            "enemies": [
+                {
+                    "enemyID": 1,
+                    "count": 1,
+                    "health": 100000,
+                    "speed": 4.5,
+                    "killReward": 500
+                },
+                {
+                    "enemyID": 1,
+                    "count": 8,
+                    "health": 400,
+                    "speed": 5.5,
+                    "killReward": 50
+                },
+                {
+                    "enemyID": 1,
+                    "count": 3,
+                    "health": 1000,
+                    "speed": 1.5,
+                    "killReward": 100
                 }
             ]
         }

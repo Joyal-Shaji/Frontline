@@ -40,7 +40,7 @@ public class GameLoopManager : MonoBehaviour
     private int waveClearRewardPending;
 
     public bool CanStartNextWave => !waveActive && waveConfiguration != null &&
-        waveConfiguration.waves != null && nextWaveIndex < waveConfiguration.waves.Length;
+        waveConfiguration.waves != null && waveConfiguration.waves.Length > 0;
     public bool IsWaveActive => waveActive;
     public int CurrentWaveNumber => waveActive ? nextWaveIndex : nextWaveIndex + 1;
 
@@ -184,7 +184,10 @@ public class GameLoopManager : MonoBehaviour
         }
 
         PlayUISound(waveStartSound);
-        WaveDefinition wave = waveConfiguration.waves[nextWaveIndex];
+        int waveNumber = nextWaveIndex + 1;
+        WaveDefinition wave = nextWaveIndex < waveConfiguration.waves.Length
+            ? waveConfiguration.waves[nextWaveIndex]
+            : CreateEndlessWave(waveNumber);
         nextWaveIndex++;
         waveActive = true;
         waveClearRewardPending = Mathf.Max(0, wave.clearReward);
@@ -205,6 +208,52 @@ public class GameLoopManager : MonoBehaviour
         RefreshHud();
         UpdateWaveButton();
         StartCoroutine(SpawnWave(wave));
+    }
+
+    private WaveDefinition CreateEndlessWave(int waveNumber)
+    {
+        int endlessWaveNumber = waveNumber - waveConfiguration.waves.Length;
+        float health = 100000f + 5000f * endlessWaveNumber;
+        float speed = Mathf.Min(5f, 4.5f + 0.05f * endlessWaveNumber);
+        int killReward = (int)Math.Min(int.MaxValue, 100L + 10L * endlessWaveNumber);
+        int clearReward = (int)Math.Min(int.MaxValue, 1500L + 100L * endlessWaveNumber);
+        int scoutCount = Mathf.Min(30, 3 + (endlessWaveNumber - 1) / 5);
+        int bruteCount = Mathf.Min(15, 2 + (endlessWaveNumber - 1) / 10);
+        int scoutReward = (int)Math.Min(int.MaxValue, 10L + 2L * endlessWaveNumber);
+        int bruteReward = (int)Math.Min(int.MaxValue, 40L + 5L * endlessWaveNumber);
+
+        return new WaveDefinition
+        {
+            spawnInterval = 0.5f,
+            clearReward = clearReward,
+            enemies = new[]
+            {
+                new WaveEnemyEntry
+                {
+                    enemyID = 1,
+                    count = scoutCount,
+                    health = 100f + 50f * endlessWaveNumber,
+                    speed = Mathf.Min(6.5f, 5f + 0.05f * endlessWaveNumber),
+                    killReward = scoutReward
+                },
+                new WaveEnemyEntry
+                {
+                    enemyID = 1,
+                    count = bruteCount,
+                    health = 1000f + 250f * endlessWaveNumber,
+                    speed = Mathf.Min(4f, 1.5f + 0.02f * endlessWaveNumber),
+                    killReward = bruteReward
+                },
+                new WaveEnemyEntry
+                {
+                    enemyID = 1,
+                    count = 1,
+                    health = health,
+                    speed = speed,
+                    killReward = killReward
+                }
+            }
+        };
     }
 
     public void AwardMoney(int amount)
