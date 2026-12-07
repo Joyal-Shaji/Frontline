@@ -35,12 +35,15 @@ public class GameLoopManager : MonoBehaviour
     private int nextWaveIndex;
     private int pendingSpawns;
     private bool waveActive;
+    private bool campaignComplete;
+    private bool infiniteModeEnabled;
     private int money;
     private int playerHealth = 1000;
     private int waveClearRewardPending;
 
     public bool CanStartNextWave => !waveActive && waveConfiguration != null &&
-        waveConfiguration.waves != null && waveConfiguration.waves.Length > 0;
+        waveConfiguration.waves != null && waveConfiguration.waves.Length > 0 &&
+        (nextWaveIndex < waveConfiguration.waves.Length || infiniteModeEnabled);
     public bool IsWaveActive => waveActive;
     public int CurrentWaveNumber => waveActive ? nextWaveIndex : nextWaveIndex + 1;
 
@@ -113,6 +116,11 @@ public class GameLoopManager : MonoBehaviour
             Debug.Log($"Wave {nextWaveIndex} complete. Press the Next Wave button to continue.", this);
             AwardMoney(waveClearRewardPending);
             waveClearRewardPending = 0;
+            if (!infiniteModeEnabled && nextWaveIndex >= waveConfiguration.waves.Length)
+            {
+                campaignComplete = true;
+                MainMenu.Instance?.ShowVictory();
+            }
             UpdateWaveButton();
         }
     }
@@ -208,6 +216,19 @@ public class GameLoopManager : MonoBehaviour
         RefreshHud();
         UpdateWaveButton();
         StartCoroutine(SpawnWave(wave));
+    }
+
+    public bool EnterInfiniteMode()
+    {
+        if (!campaignComplete || waveActive || waveConfiguration == null ||
+            waveConfiguration.waves == null || nextWaveIndex < waveConfiguration.waves.Length)
+        {
+            return false;
+        }
+
+        infiniteModeEnabled = true;
+        UpdateWaveButton();
+        return true;
     }
 
     private WaveDefinition CreateEndlessWave(int waveNumber)

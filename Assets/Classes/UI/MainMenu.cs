@@ -10,7 +10,8 @@ public sealed class MainMenu : MonoBehaviour
         Main,
         Settings,
         Controls,
-        GameOver
+        GameOver,
+        Victory
     }
 
     private readonly List<Behaviour> gameplayBehaviours = new List<Behaviour>();
@@ -20,6 +21,7 @@ public sealed class MainMenu : MonoBehaviour
     private bool isPlaying;
     private bool gameStarted;
     private bool gameOver;
+    private bool gameWon;
     private float previousTimeScale = 1f;
     private bool previousAudioPause;
     private GameLoopManager gameLoopManager;
@@ -119,7 +121,7 @@ public sealed class MainMenu : MonoBehaviour
 
     private void Update()
     {
-        if (gameOver || !gameStarted || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (gameOver || gameWon || !gameStarted || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             return;
         }
@@ -179,6 +181,30 @@ public sealed class MainMenu : MonoBehaviour
         Cursor.visible = true;
     }
 
+    public void ShowVictory()
+    {
+        if (gameOver || gameWon)
+        {
+            return;
+        }
+
+        gameWon = true;
+        gameStarted = true;
+        previousTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
+        previousAudioPause = AudioListener.pause;
+        Time.timeScale = 0f;
+        AudioListener.pause = true;
+        isPlaying = false;
+        currentPage = MenuPage.Victory;
+
+        DisableGameplayInput<PlayerMovement>();
+        DisableGameplayInput<SwitchCameraMode>();
+        DisableGameplayInput<EditorViewModeMovement>();
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
     private void CreateTextures()
     {
         panelTexture = MakeTexture(new Color32(247, 239, 190, 255));
@@ -220,6 +246,7 @@ public sealed class MainMenu : MonoBehaviour
         float panelHeight = currentPage == MenuPage.Main ? 490f
             : currentPage == MenuPage.Controls ? 590f
             : currentPage == MenuPage.GameOver ? 420f
+            : currentPage == MenuPage.Victory ? 480f
             : 540f;
         float x = (Screen.width - panelWidth * scale) * 0.5f;
         float y = (Screen.height - panelHeight * scale) * 0.5f;
@@ -248,6 +275,10 @@ public sealed class MainMenu : MonoBehaviour
         else if (currentPage == MenuPage.GameOver)
         {
             DrawGameOverPage(panelWidth, panelHeight);
+        }
+        else if (currentPage == MenuPage.Victory)
+        {
+            DrawVictoryPage(panelWidth, panelHeight);
         }
         else
         {
@@ -357,6 +388,44 @@ public sealed class MainMenu : MonoBehaviour
         }
 
         if (GUI.Button(new Rect(left, 329f, width, 50f), "CLOSE GAME", secondaryButtonStyle))
+        {
+            PlayMenuButtonPressSound();
+            CloseGame();
+        }
+    }
+
+    private void DrawVictoryPage(float panelWidth, float panelHeight)
+    {
+        float left = 56f;
+        float width = panelWidth - 112f;
+        GUI.Label(new Rect(left, 170f, width, 54f), "VICTORY!", headingStyle);
+        GUI.Label(new Rect(left, 220f, width, 30f), "You cleared all 20 waves.", bodyStyle);
+
+        if (GUI.Button(new Rect(left, 270f, width, 58f), "ENTER INFINITE MODE", buttonStyle))
+        {
+            PlayMenuButtonPressSound();
+            if (gameLoopManager == null)
+            {
+                gameLoopManager = FindFirstObjectByType<GameLoopManager>();
+            }
+
+            if (gameLoopManager == null || !gameLoopManager.EnterInfiniteMode())
+            {
+                Debug.LogError("Could not enter infinite mode because the campaign is not complete.", this);
+                return;
+            }
+
+            gameWon = false;
+            StartGame();
+        }
+
+        if (GUI.Button(new Rect(left, 344f, width, 48f), "RESTART", secondaryButtonStyle))
+        {
+            PlayMenuButtonPressSound();
+            RestartScene();
+        }
+
+        if (GUI.Button(new Rect(left, 406f, width, 48f), "CLOSE GAME", secondaryButtonStyle))
         {
             PlayMenuButtonPressSound();
             CloseGame();

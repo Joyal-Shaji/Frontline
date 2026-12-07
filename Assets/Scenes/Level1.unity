@@ -3551,7 +3551,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  FireCooldown: 0.5
+  FireCooldown: 0.4
   isAutomatic: 1
   MuzzleFlash: {fileID: 1867091557}
   gunshotAudio: {fileID: 2145712825}

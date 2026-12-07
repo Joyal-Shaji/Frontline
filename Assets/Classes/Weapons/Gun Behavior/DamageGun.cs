@@ -95,7 +95,10 @@ public class DamageGun : MonoBehaviour
             Enemy enemy = hit.collider.GetComponentInParent<Enemy>();
             if (enemy != null)
             {
-                enemy.Health -= Damage;
+                int currentWave = GameLoopManager.Instance != null
+                    ? GameLoopManager.Instance.CurrentWaveNumber
+                    : 0;
+                enemy.Health -= Damage + currentWave;
             }
         }
 
